@@ -18,7 +18,8 @@
 		"prebuild": "node scripts/copy-pyodide.mjs",
 		"test": "vitest run",
 		"test:py": "python3 -m unittest discover tests/python",
-		"test:e2e": "playwright test --trace off"
+		"test:e2e": "playwright test --trace off",
+		"build:vscode": "vite build --config vite.embed.config.ts"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.65.2",

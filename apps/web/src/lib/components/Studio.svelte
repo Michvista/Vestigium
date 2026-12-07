@@ -7,6 +7,7 @@
 	import { api, type ExampleSummary } from '../store/api';
 	import { listExamples, loadExample } from '../store/examples';
 	import { packHash } from '../store/hashlink';
+	import type { Host } from '../host';
 	import Editor from './Editor.svelte';
 	import PicturePanel from './PicturePanel.svelte';
 	import CallStack from './CallStack.svelte';
@@ -16,7 +17,11 @@
 	import Inputs from './Inputs.svelte';
 	import Finale from './Finale.svelte';
 
-	let { initial, source = 'draft' }: { initial: () => Promise<Snapshot | null>; source?: 'draft' | 'shared' | 'example' } = $props();
+	let {
+		initial = async () => null,
+		source = 'draft',
+		host
+	}: { initial?: () => Promise<Snapshot | null>; source?: 'draft' | 'shared' | 'example'; host?: Host } = $props();
 
 	const p = new Player();
 	let tab = $state<'code' | 'plain' | 'term'>('code');
@@ -26,8 +31,21 @@
 	let toast = $state<{ text: string; link?: string } | null>(null);
 	let savedId = $state<string | null>(null);
 	let ready = $state(false);
+	/** In a host (VS Code), whether the host's file is showing rather than an example. */
+	let showingFile = $state(true);
 
 	onMount(() => {
+		if (host) {
+			p.attach(host.makeWorker);
+			host.connect((snap, run) => {
+				showingFile = true;
+				p.load(snap);
+				ready = true;
+				if (run) p.execute();
+			});
+			listExamples().then((e) => (examples = e));
+			return;
+		}
 		p.attach(() => new Worker(new URL('../engine/py.worker.ts', import.meta.url), { type: 'module' }));
 		(async () => {
 			const snap = (await initial().catch(() => null)) ?? (await local.loadDraft().catch(() => undefined)) ?? blankSnapshot();
@@ -44,8 +62,14 @@
 	$effect(() => {
 		if (!ready) return;
 		const snap = p.snapshot();
-		const id = setTimeout(() => local.saveDraft(snap).catch(() => {}), 400);
+		if (host && !showingFile) return;
+		const id = setTimeout(() => (host ? host.save(snap) : local.saveDraft(snap).catch(() => {})), 400);
 		return () => clearTimeout(id);
+	});
+
+	// A host editor mirrors the arrow.
+	$effect(() => {
+		host?.step({ ran: showingFile ? (step?.ran ?? null) : null, next: showingFile ? (step?.next ?? null) : null, error: showingFile ? errorLine : null });
 	});
 
 	// The finale slides the terminal up; on a phone that means showing the Terminal tab.
@@ -121,8 +145,9 @@
 		const ex = await loadExample(slug);
 		if (!ex) return flash('That example could not be loaded');
 		savedId = null;
+		showingFile = false;
 		p.load({ title: ex.title, code: ex.code, inputs: ex.inputs, steps: ex.steps, prefs: {}, plainFirst: false });
-		history.replaceState(history.state, '', `/e/${slug}`);
+		if (!host) history.replaceState(history.state, '', `/e/${slug}`);
 		p.execute();
 	}
 
@@ -191,7 +216,7 @@
 
 <div class="studio" style="--dur:{p.moveMs}ms" data-tab={tab}>
 	<header class="top">
-		<a class="brand" href="/" aria-label="Vestigium home">
+		<a class="brand" href={host ? undefined : '/'} aria-label="Vestigium home">
 			<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
 				<rect x="2" y="2" width="28" height="28" rx="9" fill="#182647" stroke="#ffb547" stroke-width="2" />
 				<path d="M9 10l7 13 7-13" fill="none" stroke="#ffb547" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
@@ -204,8 +229,12 @@
 			<button class="btn ghost" onclick={() => (menu = menu ? null : 'open')} aria-expanded={menu === 'open'}>Open ▾</button>
 			{#if menu === 'open'}
 				<div class="menu card" role="menu">
-					<button class="item new" onclick={fresh}>+ New solution</button>
-					{#if mine.length}
+					{#if host}
+						{#if !showingFile}<button class="item new" onclick={() => { menu = null; host.reload(); }}>← Back to your file</button>{/if}
+					{:else}
+						<button class="item new" onclick={fresh}>+ New solution</button>
+					{/if}
+					{#if mine.length && !host}
 						<div class="group eyebrow">Saved on this device</div>
 						{#each mine.slice(0, 8) as s (s.id)}
 							<button class="item" onclick={() => openMine(s)}>{s.snapshot.title}<small>{new Date(s.savedAt).toLocaleDateString()}</small></button>
@@ -221,8 +250,10 @@
 				</div>
 			{/if}
 		</div>
-		<button class="btn ghost" onclick={save}>Save</button>
-		<button class="btn" onclick={share}>Share</button>
+		{#if !host}
+			<button class="btn ghost" onclick={save}>Save</button>
+			<button class="btn" onclick={share}>Share</button>
+		{/if}
 	</header>
 
 	{#if source === 'shared'}<div class="ribbon">Opened from a shared link · your changes stay on this device until you save or share</div>{/if}
@@ -266,7 +297,7 @@
 					{:else if step}
 						{#each parts(sentence) as part}{#if part.code}<code>{part.t}</code>{:else}{part.t}{/if}{/each}
 					{:else if p.status === 'loading'}
-						Loading Python in your browser…
+						Loading Python{host ? '' : ' in your browser'}…
 					{:else}
 						Press Run to watch it go, line by line.
 					{/if}

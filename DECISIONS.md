@@ -38,6 +38,16 @@ NestJS serves the static SvelteKit build itself, with these rules:
 
 `@nestjs/serve-static` was dropped because it only knows `index.html`, and adapter-static with `ssr = false` writes `200.html` only.
 
+### A VS Code extension
+The owner asked for something to install and use every day next to their LeetCode files. The extension (`apps/vscode`) reuses the same Studio component, built as a plain bundle by `apps/web/vite.embed.config.ts`, without the SvelteKit router.
+- **Python runs in the extension host, not in the webview.** It uses Pyodide from npm in a Node `worker_threads` worker that speaks the same messages as the website's Web Worker. The webview gets a Worker-shaped bridge, so `PythonRunner` and its 10-second kill don't change. This avoids loading Web Workers and wasm from webview resource URLs, which VS Code restricts.
+- **The file on disk is the code.** Saving the file replays it.
+  - Title, inputs, plain-English steps and "Show as" choices are kept per file in the extension's global state.
+  - A new file waits for its inputs before the first run.
+- **The arrow is mirrored into the real editor** as decorations: a gutter arrow on `ran`, a dashed outline on `next`, red on an error line.
+- **Save and Share are hidden in the extension:** there is no server, and a share link to a webview would be useless.
+- The spec's "Not in version 1" `vestigium solution.py` terminal command is still not built. The extension serves the same need inside the editor.
+
 ## Python side
 
 - **The tracer is the spec's, unchanged in behaviour.** Two optional parameters were added, without touching the hook, `snap` or `enc` logic:

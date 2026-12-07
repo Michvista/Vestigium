@@ -14,8 +14,13 @@ function bundled(slug: string): ExampleFull | undefined {
 	return { slug: m.slug, title: m.title, topic: m.topic, code, inputs: m.inputs, steps: m.steps };
 }
 
+/** Embedded (VS Code) there is no API: use the bundled copies straight away. */
+let offline = false;
+export const useBundledExamples = () => (offline = true);
+
 export async function listExamples(): Promise<ExampleSummary[]> {
 	try {
+		if (offline) throw new Error('offline');
 		return await api.examples();
 	} catch {
 		return (manifest as unknown as M[]).map(({ slug, title, topic }) => ({ slug, title, topic }));
@@ -24,6 +29,7 @@ export async function listExamples(): Promise<ExampleSummary[]> {
 
 export async function loadExample(slug: string): Promise<ExampleFull | undefined> {
 	try {
+		if (offline) throw new Error('offline');
 		return await api.example(slug);
 	} catch {
 		return bundled(slug);

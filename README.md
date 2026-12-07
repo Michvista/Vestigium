@@ -8,6 +8,18 @@
 
 The build spec is [SPEC.md](SPEC.md). Choices it didn't cover are in [DECISIONS.md](DECISIONS.md).
 
+## VS Code extension
+
+Use it right beside your LeetCode files: the player opens next to the editor, and the line arrow moves in **your** editor. Python runs inside the extension, so you don't need Python, Docker or the server.
+
+```sh
+npm --prefix apps/web install && npm --prefix apps/vscode install
+npm run package:vscode                          # → apps/vscode/vestigium.vsix
+code --install-extension apps/vscode/vestigium.vsix
+```
+
+Or, in VS Code: Extensions view → **⋯** → **Install from VSIX…** and pick the file. Then open a `.py` file and press **Ctrl+Alt+V** (⌘⌥V on Mac). See [apps/vscode/README.md](apps/vscode/README.md).
+
 ## Architecture
 
 ```
@@ -60,6 +72,7 @@ The build spec is [SPEC.md](SPEC.md). Choices it didn't cover are in [DECISIONS.
 | `apps/web/src/lib/store/` | Player state, IndexedDB, API client, hash links, examples |
 | `apps/web/src/lib/components/` | Studio, Editor (CodeMirror 6), SceneView (SVG), panels, terminal, finale |
 | `apps/api/src/` | `solutions/`, `shares/`, `examples/`, `health/`, `database/` (TypeORM options and migrations) |
+| `apps/vscode/` | VS Code extension: webview with the same Studio (`apps/web/src/embed`), Python in a Node worker thread |
 | `packages/examples/` | 23 example solutions covering every topic-table row; `examples.json` says which picture each one must pick |
 
 ## Run it
@@ -103,6 +116,10 @@ npm run build && (cd ../api && npm run build)
 npm run test:e2e     # Playwright: production build served by NestJS + Postgres
                      #   (set CHROMIUM_PATH to use a preinstalled Chromium)
 npm run check        # svelte-check
+
+cd ../vscode
+npm test             # the extension's Python bridge, in Node
+xvfb-run -a npm run test:vscode   # inside a real VS Code (downloads it once into .vscode-test)
 
 cd ../api
 npm test             # unit: snapshot schema, tokens
