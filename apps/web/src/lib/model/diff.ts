@@ -1,6 +1,6 @@
 // "What changed": compare a step with the one before it and fill a template. Plain code, no AI.
 import type { Analysis, HeapNode, Step, Val } from './types';
-import { evalIndex, evalR, isRef, keyOf, lookupIn, node, nodeLabel, num, show, topFrame, visibleVars } from './state';
+import { evalIndex, evalR, isRef, isSelf, keyOf, lookupIn, node, nodeLabel, num, show, topFrame, visibleVars } from './state';
 
 export interface Changes {
 	/** The sentence shown under the picture. */
@@ -46,7 +46,7 @@ function isPointer(a: Analysis, name: string, vars?: Record<string, Val>, step?:
 }
 
 function describeArgs(step: Step, vars: Record<string, Val>, params?: string[]): string {
-	const entries = Object.entries(vars).filter(([k]) => k !== 'self' && (!params || params.includes(k)));
+	const entries = Object.entries(vars).filter(([k]) => !isSelf(k) && (!params || params.includes(k)));
 	if (!entries.length) return '';
 	const [k, v] = entries[0];
 	const n = node(step, v);
@@ -289,7 +289,7 @@ export function computeChanges(steps: Step[], i: number, analysis: Analysis): Ch
 		for (const [k, v] of Object.entries(vars)) {
 			const o = before[k];
 			const same = o !== undefined && (isRef(v) && isRef(o) ? v.ref === o.ref : keyOf(step, v) === keyOf(prev, o));
-			if (same || k === 'self') continue;
+			if (same || isSelf(k)) continue;
 			ch.vars.add(k);
 			ch.score += 1;
 			if (isRef(v)) {

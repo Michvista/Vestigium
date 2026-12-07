@@ -1,5 +1,5 @@
 import type { Analysis, Step, Val } from './types';
-import { isRef, scalar, visibleVars } from './state';
+import { isRef, isSelf, scalar, visibleVars } from './state';
 
 /** Something the picture can draw: one data structure, the loose variables or the calls. */
 export type Subject =
@@ -47,7 +47,7 @@ export function looseVars(step: Step, subjects: Subject[]): [string, Val][] {
 		if (s.kind === 'text') drawn.add(s.name);
 	}
 	return Object.entries(vars).filter(([k, v]) => {
-		if (drawn.has(k) || k === 'self') return false;
+		if (drawn.has(k) || isSelf(k)) return false;
 		if (!isRef(v)) return true;
 		return smallTuple(step, v) || !step.heap[v.ref];
 	});
@@ -70,7 +70,7 @@ export function findSubjects(step: Step, analysis: Analysis): Subject[] {
 		const n = step.heap[v.ref];
 		if (!n || smallTuple(step, v)) continue;
 		if (n.fields) {
-			if (HIDDEN_CLASSES.has(n.type) || name === 'self') continue;
+			if (HIDDEN_CLASSES.has(n.type) || isSelf(name)) continue;
 			const c = classes.get(n.type) ?? { refs: new Set<string>(), names: [] };
 			for (const r of reachable(step, v.ref, 5000)) {
 				if (step.heap[r]?.type === n.type) c.refs.add(r);
@@ -91,13 +91,13 @@ export function findSubjects(step: Step, analysis: Analysis): Subject[] {
 	const holders: Val[] = [];
 	for (const f of step.stack) {
 		for (const [k, v] of Object.entries(f.vars)) {
-			if (k === 'self') continue;
+			if (isSelf(k)) continue;
 			holders.push(v);
 			const n = isRef(v) ? step.heap[v.ref] : undefined;
 			if (n?.items && !n.fields) holders.push(...n.items.slice(0, 50));
 		}
 	}
-	for (const [k, v] of Object.entries(vars)) if (k.startsWith('self.')) holders.push(v);
+	for (const [k, v] of Object.entries(vars)) if (k.startsWith('self.') || k.startsWith('this.')) holders.push(v);
 	for (const v of holders) {
 		{
 			if (!isRef(v)) continue;

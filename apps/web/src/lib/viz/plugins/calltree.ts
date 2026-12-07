@@ -1,7 +1,7 @@
 import { hierarchy, tree as d3tree } from 'd3-hierarchy';
 import type { VizContext, VizPlugin } from '../plugin';
 import { fit, type Item } from '../scene';
-import { isRef, show } from '../../model/state';
+import { isRef, isSelf, show } from '../../model/state';
 import type { Step } from '../../model/types';
 
 export interface CallNode {
@@ -18,7 +18,7 @@ export interface CallNode {
 
 const argText = (step: Step, vars: Record<string, import('../../model/types').Val>, params?: string[]) =>
 	Object.entries(vars)
-		.filter(([k]) => k !== 'self' && (!params || params.includes(k)))
+		.filter(([k]) => !isSelf(k) && (!params || params.includes(k)))
 		.slice(0, 3)
 		.map(([, v]) => {
 			const t = show(step, v);
@@ -54,7 +54,7 @@ export function buildCalls(steps: Step[], params: Record<string, string[]> = {})
 			const top = s.stack[depth - 1];
 			const outer = new Set<string>();
 			for (let k = 0; k < depth - 1; k++) if (s.stack[k].fn !== top.fn) for (const v of Object.values(s.stack[k].vars)) if (isRef(v)) outer.add(v.ref);
-			const self = s.stack[depth - 1].vars.self;
+			const self = s.stack[depth - 1].vars.self ?? s.stack[depth - 1].vars.this;
 			if (isRef(self)) for (const v of Object.values(s.heap[self.ref]?.fields ?? {})) if (isRef(v)) outer.add(v.ref);
 			for (const r of outer) {
 				const a = steps[i - 1].heap[r];

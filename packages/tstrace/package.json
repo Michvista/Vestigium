@@ -1,0 +1,10 @@
+{
+	"name": "@vestigium/tstrace",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "Traces TypeScript line by line into the same steps Vestigium's Python tracer records.",
+	"exports": { ".": "./runtime.mjs", "./instrument": "./instrument.mjs" },
+	"scripts": { "test": "node --test test/*.test.mjs" },
+	"dependencies": { "typescript": "^5.9.3" }
+}

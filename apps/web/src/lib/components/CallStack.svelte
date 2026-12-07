@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Step } from '../model/types';
-	import { show } from '../model/state';
+	import { isSelf, show } from '../model/state';
 
 	let { step, params = {} }: { step: Step; params?: Record<string, string[]> } = $props();
 
@@ -9,7 +9,7 @@
 			key: `${i}:${f.fn}`,
 			fn: f.fn === '<module>' ? 'main script' : f.fn,
 			args: Object.entries(f.vars)
-				.filter(([k]) => k !== 'self' && (!params[f.fn] || params[f.fn].includes(k)))
+				.filter(([k]) => !isSelf(k) && (!params[f.fn] || params[f.fn].includes(k)))
 				.slice(0, 3)
 				.map(([k, v]) => `${k}=${show(step, v)}`.slice(0, 22))
 				.join(', '),
