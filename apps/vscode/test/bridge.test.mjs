@@ -69,3 +69,27 @@ test('an endless loop can be killed and a new worker runs straight after', async
 	const out = await run(h, 4, 1, 'print(6 * 7)\n');
 	assert.equal(out.out.stdout.trim(), '42');
 });
+
+test('TypeScript runs in the same worker without loading Python', async () => {
+	const h = harness();
+	const code = 'function twoSum(nums: number[], target: number): number[] {\n    const seen = new Map<number, number>();\n    for (let i = 0; i < nums.length; i++) {\n        if (seen.has(target - nums[i])) return [seen.get(target - nums[i])!, i];\n        seen.set(nums[i], i);\n    }\n    return [];\n}\n';
+	const done = h.next((m) => m.wid === 5 && m.data?.id === 1 && m.data.type !== 'started');
+	const t0 = Date.now();
+	h.bridge.handle({ type: 'py', wid: 5, msg: { type: 'run', id: 1, source: code, inputs: { nums: '[2,7,11,15]', target: '9' }, maxSteps: 2000, lang: 'typescript' } });
+	const out = (await done).data;
+	assert.equal(out.type, 'result');
+	assert.equal(out.out.error, null);
+	assert.equal(out.out.stdout.trim(), '[0,1]');
+	assert.equal(out.out.info.method, 'twoSum');
+	assert.ok(Date.now() - t0 < 5000, 'no Pyodide start-up');
+});
+
+test('a TypeScript loop whose catch swallows the step limit can be killed too', async () => {
+	const h = harness();
+	const started = h.next((m) => m.wid === 6 && m.data?.type === 'started');
+	h.bridge.handle({ type: 'py', wid: 6, msg: { type: 'run', id: 1, source: 'while (true) {\n    try {\n        while (true) {}\n    } catch {}\n}\n', inputs: {}, maxSteps: 2000, lang: 'typescript' } });
+	await started;
+	h.bridge.handle({ type: 'py-kill', wid: 6 });
+	const out = await run(h, 7, 1, 'print(6 * 7)\n');
+	assert.equal(out.out.stdout.trim(), '42');
+});

@@ -25,12 +25,12 @@
 			</p>
 			<div class="cta">
 				<a class="btn" id="download" href="vestigium.vsix" download="vestigium.vsix">Download for VS Code</a>
-				<span class="meta" id="langs">Python · <span id="ver">v0.1.0</span> · 7 MB</span>
+				<span class="meta" id="langs">Python &amp; TypeScript · <span id="ver">v0.1.0</span> · 7 MB</span>
 			</div>
 			<p class="small">Not on the Marketplace yet: download the file, then follow the three steps below.</p>
 		</div>
 		<figure class="shot">
-			<img src="screenshot.png" alt="VS Code with a Python bubble sort on the left and the Vestigium player on the right, showing bars being swapped" width="788" height="700" />
+			<img src="screenshot.png" alt="VS Code with a TypeScript two-sum solution on the left and the Vestigium player on the right, showing the hash map and the array" width="788" height="700" />
 		</figure>
 	</section>
 
@@ -68,7 +68,7 @@
 	<section id="use" class="steps">
 		<h2>Use it with LeetCode</h2>
 		<ol>
-			<li><span class="n">1</span><div>Make a file, e.g. <code>two_sum.py</code>, and paste your solution exactly as you'd submit it.</div></li>
+			<li><span class="n">1</span><div>Make a file, e.g. <code>two_sum.py</code> or <code>twoSum.ts</code>, and paste your solution exactly as you'd submit it: a Python <code>class Solution</code> or LeetCode's TypeScript <code>function twoSum(...)</code>.</div></li>
 			<li><span class="n">2</span><div>Press <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>V</kbd> (<kbd>⌘</kbd><kbd>⌥</kbd><kbd>V</kbd> on Mac), or click the ▶ button at the top right of the editor.</div></li>
 			<li><span class="n">3</span><div>Type the inputs LeetCode-style, e.g. <code>[2,7,11,15]</code> and <code>9</code>, or a tree <code>[3,9,20,null,null,15,7]</code>, and press <b>Run</b>.</div></li>
 			<li><span class="n">4</span><div>Keep coding. Every <kbd>Ctrl</kbd><kbd>S</kbd> plays it again, and your inputs are remembered for that file.</div></li>
@@ -78,8 +78,9 @@
 
 	<section id="faq" class="faq">
 		<h2>Questions</h2>
-		<details><summary>Do I need Python installed?</summary><p>No. Python runs inside the extension (Pyodide), so nothing else is needed and your code never leaves your computer.</p></details>
-		<details><summary>Which problems work?</summary><p>LeetCode-style <code>class Solution</code> methods, design problems like <code>LRUCache</code> (give the two-line LeetCode input), and plain scripts. Only the standard library is available, as on LeetCode.</p></details>
+		<details><summary>Which languages?</summary><p>Python and TypeScript (JavaScript works too). Kotlin is being worked on.</p></details>
+		<details><summary>Do I need Python or Node installed?</summary><p>No. Both run inside the extension, so nothing else is needed and your code never leaves your computer.</p></details>
+		<details><summary>Which problems work?</summary><p>LeetCode-style solutions (a Python <code>class Solution</code> or a TypeScript function), design problems like <code>LRUCache</code> (give the two-line LeetCode input), and plain scripts. TypeScript gets LeetCode's <code>ListNode</code>, <code>TreeNode</code>, <code>MinPriorityQueue</code>, <code>MaxPriorityQueue</code>, <code>PriorityQueue</code> and <code>Queue</code>. Python gets the standard library, as on LeetCode.</p></details>
 		<details><summary>Why did my run stop?</summary><p>Runs stop after 2,000 steps, and code that runs longer than 10 seconds is stopped, so an infinite loop can't freeze VS Code. Try a smaller input.</p></details>
 		<details><summary>How do I update?</summary><p>Download the new file from this page and install it the same way. It replaces the old version.</p></details>
 	</section>

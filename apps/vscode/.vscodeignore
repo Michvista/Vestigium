@@ -12,3 +12,8 @@ node_modules/pyodide/*.d.ts
 .vscode-test/**
 .gitignore
 node_modules/@types/**
+node_modules/typescript/lib/**
+!node_modules/typescript/lib/typescript.js
+node_modules/typescript/bin/**
+node_modules/typescript/*.txt
+node_modules/typescript/SECURITY.md

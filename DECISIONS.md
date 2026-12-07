@@ -48,6 +48,23 @@ The owner asked for something to install and use every day next to their LeetCod
 - **Save and Share are hidden in the extension:** there is no server, and a share link to a webview would be useless.
 - The spec's "Not in version 1" `vestigium solution.py` terminal command is still not built. The extension serves the same need inside the editor.
 
+### TypeScript (the owner's request; the spec says "Not in version 1: other languages")
+`packages/tstrace` traces TypeScript into exactly the steps and analysis the Python side produces, so every picture, sentence and test carries over.
+- **Instrumentation, not a debugger.** The TypeScript parser locates every statement, and text edits insert `__t(line, () => ({…visible names}))` before it.
+  - Loop tests and `for…of`/`for…in` iterations also call `__t`, so a loop header is a step on every pass, as in Python.
+  - Each traced function is wrapped in `__enter` / `try` / `__leave`, which gives `return` and `exception` events.
+  - `ts.transpileModule` then strips the types. Line numbers come from the original file.
+- **Same timing as the Python hook.** `__t` runs before the statement, so a step's `ran` is the frame's previous line and `next` is the coming one.
+- **`this` is the receiver**, shown like Python's `self` (`this.cache`).
+- **Values are encoded the Python way.** Arrays become `list`. `Map`, and plain objects used as maps, become `dict`, with integer-like keys turned back into numbers. `Set` becomes `set`, and class instances get fields. Non-integers and ±Infinity/NaN become strings, as Python floats do.
+- **LeetCode's TypeScript built-ins** are provided: `ListNode`, `TreeNode`, `PriorityQueue`, `MinPriorityQueue`, `MaxPriorityQueue` and `Queue`.
+  - Priority queues are drawn as their heap array, and the analysis marks their variables as heaps.
+  - `Queue` is drawn as a deque.
+  - Array methods are reported under Python's names (`push`→`append`, `shift`→`popleft`), so the stack and queue pictures recognise them.
+- **Detection:** a top-level function that no other function calls is the entry point. Classes only means a design problem, and anything else runs as a script.
+- **Not stepped through:** `async` functions and generators have no frame of their own, so their bodies run untraced.
+- **TypeScript runs only in the VS Code extension**, in the same Node worker thread as Python with the same 10-second kill. It uses `node:vm` and TypeScript 5.9, because TypeScript 7's native compiler has no JavaScript API. The website stays Python-only.
+
 ## Python side
 
 - **The tracer is the spec's, unchanged in behaviour.** Two optional parameters were added, without touching the hook, `snap` or `enc` logic:

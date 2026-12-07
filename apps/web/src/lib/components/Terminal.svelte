@@ -1,5 +1,5 @@
 <script lang="ts">
-	let { text, error, typing = false, reducedMotion = false }: { text: string; error?: string | null; typing?: boolean; reducedMotion?: boolean } = $props();
+	let { text, error, typing = false, reducedMotion = false, prompt = '$ python solution.py' }: { text: string; error?: string | null; typing?: boolean; reducedMotion?: boolean; prompt?: string } = $props();
 
 	let shown = $state('');
 	let el: HTMLPreElement | undefined = $state();
@@ -29,7 +29,7 @@
 
 <div class="term" class:typing>
 	<div class="bar"><i></i><i></i><i></i><span class="eyebrow">Terminal</span></div>
-	<pre bind:this={el} aria-live="polite"><span class="prompt">$ python solution.py</span>
+	<pre bind:this={el} aria-live="polite"><span class="prompt">{prompt}</span>
 {shown}{#if typing && shown.length < text.length}<span class="caret">▍</span>{/if}{#if error}<span class="err">{error}</span>{/if}</pre>
 </div>
 

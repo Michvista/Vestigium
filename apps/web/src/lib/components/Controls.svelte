@@ -2,7 +2,7 @@
 	import { SPEEDS, type Player } from '../store/player.svelte';
 
 	let { p }: { p: Player } = $props();
-	const runLabel = $derived(p.running ? 'Running…' : p.status === 'loading' ? 'Loading Python…' : p.stale ? 'Run again' : 'Run');
+	const runLabel = $derived(p.running ? 'Running…' : p.status === 'loading' ? p.lang === 'python' ? 'Loading Python…' : 'Starting…' : p.stale ? 'Run again' : 'Run');
 </script>
 
 <div class="controls" role="toolbar" aria-label="Playback">

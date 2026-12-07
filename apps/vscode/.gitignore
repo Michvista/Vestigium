@@ -3,3 +3,4 @@ media
 python
 *.vsix
 .vscode-test
+worker/tstrace

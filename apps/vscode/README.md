@@ -1,17 +1,17 @@
 # Vestigium for VS Code
 
-**Watch your LeetCode solution run.** Open a Python file and press **Ctrl+Alt+V** (⌘⌥V on Mac). A player opens beside your code:
+**Watch your LeetCode solution run, in Python or TypeScript.** Open a `.py` or `.ts` file and press **Ctrl+Alt+V** (⌘⌥V on Mac). A player opens beside your code:
 
 - An arrow walks down **your editor** line by line, with a dashed outline on the line coming next.
 - The picture shows your data: arrays with moving pointers, hash maps, stacks, queues, linked lists, trees, heaps, graphs, grids, DP tables, intervals, and call trees for recursion and backtracking.
 - One sentence says what changed at each step, e.g. *left moved from 0 to 3*.
 - The run ends with a replay strip and the answer printed in the terminal.
 
-Python runs inside the extension (Pyodide). You don't need Python installed, and nothing is sent anywhere.
+Python (Pyodide) and TypeScript both run inside the extension. You don't need Python or Node installed, and nothing is sent anywhere.
 
 ## Use
 
-1. Open a `.py` file holding a LeetCode `class Solution:` (or a design class like `LRUCache`, or a plain script).
+1. Open a `.py` file holding a LeetCode `class Solution:`, or a `.ts` file holding LeetCode's TypeScript `function twoSum(...)`. Design classes like `LRUCache` and plain scripts work too.
 2. Start the player in any of these ways:
    - press **Ctrl+Alt+V**;
    - click the ▶ button at the top right of the editor;
@@ -27,4 +27,5 @@ Python runs inside the extension (Pyodide). You don't need Python installed, and
 
 ## Limits
 - Runs stop after 2,000 steps, and code running longer than 10 seconds is stopped.
-- Only the Python standard library is available (no numpy and so on), as on LeetCode.
+- Python has its standard library (no numpy and so on), as on LeetCode. TypeScript has LeetCode's `ListNode`, `TreeNode`, `MinPriorityQueue`, `MaxPriorityQueue`, `PriorityQueue` and `Queue`.
+- Code inside `async` functions and generators runs but isn't stepped through.
