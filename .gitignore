@@ -1,0 +1,11 @@
+node_modules
+.env
+dist
+*.log
+__pycache__
+.DS_Store
+*.tsbuildinfo
+test-results
+playwright-report
+*.vsix
+vestigium-vscode.zip

@@ -1,0 +1,28 @@
+# docker compose up --build  →  http://localhost:3000
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: vestigium
+      POSTGRES_PASSWORD: vestigium
+      POSTGRES_DB: vestigium
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U vestigium']
+      interval: 2s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://vestigium:vestigium@db:5432/vestigium
+      WEB_ORIGIN: http://localhost:3000
+    ports:
+      - '3000:3000'
+
+volumes:
+  pgdata:

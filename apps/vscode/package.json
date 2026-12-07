@@ -1,0 +1,94 @@
+{
+	"name": "vestigium",
+	"displayName": "Vestigium: watch your DSA solution run",
+	"description": "Paste a LeetCode Python solution and watch it run line by line: arrays with pointers, hash maps, linked lists, trees, heaps, graphs, grids, DP tables and call trees, with a sentence saying what changed at every step.",
+	"version": "0.1.0",
+	"publisher": "vestigium",
+	"license": "UNLICENSED",
+	"private": true,
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/michvista/vestigium"
+	},
+	"engines": {
+		"vscode": "^1.90.0"
+	},
+	"categories": [
+		"Visualization",
+		"Education",
+		"Debuggers"
+	],
+	"keywords": [
+		"leetcode",
+		"dsa",
+		"algorithms",
+		"python",
+		"visualizer"
+	],
+	"icon": "icon.png",
+	"main": "./out/extension.js",
+	"activationEvents": [],
+	"contributes": {
+		"commands": [
+			{
+				"command": "vestigium.open",
+				"title": "Visualize this file",
+				"category": "Vestigium",
+				"icon": "$(play-circle)"
+			},
+			{
+				"command": "vestigium.run",
+				"title": "Run again",
+				"category": "Vestigium"
+			}
+		],
+		"menus": {
+			"editor/title": [
+				{
+					"command": "vestigium.open",
+					"when": "editorLangId == python",
+					"group": "navigation"
+				}
+			],
+			"editor/context": [
+				{
+					"command": "vestigium.open",
+					"when": "editorLangId == python",
+					"group": "navigation"
+				}
+			],
+			"commandPalette": [
+				{
+					"command": "vestigium.open",
+					"when": "editorLangId == python"
+				}
+			]
+		},
+		"keybindings": [
+			{
+				"command": "vestigium.open",
+				"key": "ctrl+alt+v",
+				"mac": "cmd+alt+v",
+				"when": "editorLangId == python"
+			}
+		]
+	},
+	"scripts": {
+		"prepare-assets": "node scripts/prepare.mjs",
+		"compile": "tsc -p .",
+		"build": "npm run prepare-assets && npm run compile",
+		"test": "npm run compile && node --test test/*.test.mjs",
+		"package": "npm run build && vsce package --skip-license --out vestigium.vsix",
+		"test:vscode": "npm run compile && node test/vscode/run.mjs"
+	},
+	"dependencies": {
+		"pyodide": "^314.0.8"
+	},
+	"devDependencies": {
+		"@types/node": "^22.0.0",
+		"@types/vscode": "~1.90.0",
+		"@vscode/test-electron": "^3.1.0",
+		"@vscode/vsce": "^3.6.0",
+		"typescript": "^7.0.2"
+	}
+}

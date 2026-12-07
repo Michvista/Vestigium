@@ -1,0 +1,14 @@
+src/**
+test/**
+scripts/**
+tsconfig.json
+**/*.map
+media/assets/**
+node_modules/pyodide/*.map
+node_modules/pyodide/console*.html
+node_modules/pyodide/pyodide.js
+node_modules/pyodide/*.d.ts
+*.vsix
+.vscode-test/**
+.gitignore
+node_modules/@types/**
