@@ -9,3 +9,4 @@ test-results
 playwright-report
 *.vsix
 vestigium-vscode.zip
+site/vestigium.vsix
