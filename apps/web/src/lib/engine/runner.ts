@@ -1,5 +1,6 @@
 // The page side of the Python worker: start it, run code, and kill it after 10 seconds of running.
 import type { CodeInfo, RunOutcome, Trace } from '../model/types';
+import type { Lang } from '../store/snapshot';
 
 export const RUN_LIMIT_MS = 10_000;
 
@@ -86,21 +87,21 @@ export class PythonRunner {
 		this.spawn();
 	}
 
-	async detect(source: string): Promise<CodeInfo> {
+	async detect(source: string, lang: Lang = 'python'): Promise<CodeInfo> {
 		await this.warm();
 		const id = this.nextId++;
 		return new Promise((resolve) => {
 			this.detectWaits.set(id, resolve);
-			this.worker!.postMessage({ type: 'detect', id, source });
+			this.worker!.postMessage({ type: 'detect', id, source, lang });
 		});
 	}
 
-	async run(source: string, inputs: Record<string, string>, maxSteps = 2000): Promise<RunOutcome> {
+	async run(source: string, inputs: Record<string, string>, maxSteps = 2000, lang: Lang = 'python'): Promise<RunOutcome> {
 		await this.warm();
 		const id = this.nextId++;
 		return new Promise((resolve) => {
 			this.pending.set(id, { resolve });
-			this.worker!.postMessage({ type: 'run', id, source, inputs: JSON.parse(JSON.stringify(inputs)), maxSteps });
+			this.worker!.postMessage({ type: 'run', id, source, inputs: JSON.parse(JSON.stringify(inputs)), maxSteps, lang });
 		});
 	}
 }

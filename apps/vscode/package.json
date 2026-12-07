@@ -1,8 +1,8 @@
 {
 	"name": "vestigium",
 	"displayName": "Vestigium: watch your DSA solution run",
-	"description": "Paste a LeetCode Python solution and watch it run line by line: arrays with pointers, hash maps, linked lists, trees, heaps, graphs, grids, DP tables and call trees, with a sentence saying what changed at every step.",
-	"version": "0.1.0",
+	"description": "Watch your LeetCode solution run line by line, in Python, TypeScript or Kotlin: arrays with pointers, hash maps, linked lists, trees, heaps, graphs, grids, DP tables and call trees, with a sentence saying what changed at every step.",
+	"version": "0.3.0",
 	"publisher": "vestigium",
 	"license": "UNLICENSED",
 	"private": true,
@@ -23,6 +23,8 @@
 		"dsa",
 		"algorithms",
 		"python",
+		"typescript",
+		"kotlin",
 		"visualizer"
 	],
 	"icon": "icon.png",
@@ -46,21 +48,21 @@
 			"editor/title": [
 				{
 					"command": "vestigium.open",
-					"when": "editorLangId == python",
+					"when": "editorLangId == python || editorLangId == typescript || editorLangId == javascript || editorLangId == kotlin || resourceExtname == .kt",
 					"group": "navigation"
 				}
 			],
 			"editor/context": [
 				{
 					"command": "vestigium.open",
-					"when": "editorLangId == python",
+					"when": "editorLangId == python || editorLangId == typescript || editorLangId == javascript || editorLangId == kotlin || resourceExtname == .kt",
 					"group": "navigation"
 				}
 			],
 			"commandPalette": [
 				{
 					"command": "vestigium.open",
-					"when": "editorLangId == python"
+					"when": "editorLangId == python || editorLangId == typescript || editorLangId == javascript || editorLangId == kotlin || resourceExtname == .kt"
 				}
 			]
 		},
@@ -69,9 +71,19 @@
 				"command": "vestigium.open",
 				"key": "ctrl+alt+v",
 				"mac": "cmd+alt+v",
-				"when": "editorLangId == python"
+				"when": "editorLangId == python || editorLangId == typescript || editorLangId == javascript || editorLangId == kotlin || resourceExtname == .kt"
 			}
-		]
+		],
+		"configuration": {
+			"title": "Vestigium",
+			"properties": {
+				"vestigium.javaHome": {
+					"type": "string",
+					"default": "",
+					"markdownDescription": "A JDK (17 or newer) for running Kotlin, e.g. `/usr/lib/jvm/temurin-21`. Empty: use `JAVA_HOME`, then `java` on your PATH."
+				}
+			}
+		}
 	},
 	"scripts": {
 		"prepare-assets": "node scripts/prepare.mjs",
@@ -82,13 +94,13 @@
 		"test:vscode": "npm run compile && node test/vscode/run.mjs"
 	},
 	"dependencies": {
-		"pyodide": "^314.0.8"
+		"pyodide": "^314.0.8",
+		"typescript": "^5.9.3"
 	},
 	"devDependencies": {
 		"@types/node": "^22.0.0",
 		"@types/vscode": "~1.90.0",
 		"@vscode/test-electron": "^3.1.0",
-		"@vscode/vsce": "^3.6.0",
-		"typescript": "^7.0.2"
+		"@vscode/vsce": "^3.6.0"
 	}
 }

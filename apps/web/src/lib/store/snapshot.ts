@@ -12,7 +12,11 @@ export interface Snapshot {
 	/** "Show as" choices, by subject key. */
 	prefs: Record<string, string>;
 	plainFirst: boolean;
+	/** The language of `code`; Python when missing. */
+	lang?: Lang;
 }
+
+export type Lang = 'python' | 'typescript' | 'kotlin';
 
 export const blankSnapshot = (): Snapshot => ({
 	title: 'Untitled solution',

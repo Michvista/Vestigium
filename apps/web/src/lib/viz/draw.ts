@@ -1,7 +1,7 @@
 // Shared drawing helpers for plugins: rows of cells, pointers under them, tones from changes.
 import type { VizContext } from './plugin';
 import type { Box, Item, Pointer, Tone } from './scene';
-import { isRef, num, scalar, show, visibleVars } from '../model/state';
+import { isRef, isSelf, num, scalar, show, visibleVars } from '../model/state';
 import type { Step, Val } from '../model/types';
 
 export const CELL = 46;
@@ -73,7 +73,7 @@ export function pointersUnder(prefix: string, ptrs: { name: string; value: numbe
 export function labelsFor(step: Step, ref: string): string[] {
 	const vars = visibleVars(step);
 	return Object.entries(vars)
-		.filter(([k, v]) => isRef(v) && v.ref === ref && k !== 'self')
+		.filter(([k, v]) => isRef(v) && v.ref === ref && !isSelf(k))
 		.map(([k]) => k);
 }
 

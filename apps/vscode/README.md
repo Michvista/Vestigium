@@ -1,17 +1,19 @@
 # Vestigium for VS Code
 
-**Watch your LeetCode solution run.** Open a Python file and press **Ctrl+Alt+V** (⌘⌥V on Mac). A player opens beside your code:
+**Watch your LeetCode solution run, in Python, TypeScript or Kotlin.** Open a `.py`, `.ts` or `.kt` file and press **Ctrl+Alt+V** (⌘⌥V on Mac). A player opens beside your code:
 
 - An arrow walks down **your editor** line by line, with a dashed outline on the line coming next.
 - The picture shows your data: arrays with moving pointers, hash maps, stacks, queues, linked lists, trees, heaps, graphs, grids, DP tables, intervals, and call trees for recursion and backtracking.
 - One sentence says what changed at each step, e.g. *left moved from 0 to 3*.
 - The run ends with a replay strip and the answer printed in the terminal.
 
-Python runs inside the extension (Pyodide). You don't need Python installed, and nothing is sent anywhere.
+Python (Pyodide) and TypeScript both run inside the extension. You don't need Python or Node installed, and nothing is sent anywhere.
+
+**Kotlin** needs a Java JDK 17 or newer on your computer (for example Temurin from adoptium.net, or `brew install openjdk@21`). The extension finds it through the **Vestigium: Java Home** setting, `JAVA_HOME`, or `java` on your PATH. The first Kotlin run downloads the Kotlin 2.5 compiler from Maven Central (about 65 MB, checked against its checksums, only once) and starts it, which takes a few seconds; after that a run takes about a second.
 
 ## Use
 
-1. Open a `.py` file holding a LeetCode `class Solution:` (or a design class like `LRUCache`, or a plain script).
+1. Open a `.py` file holding a LeetCode `class Solution:`, a `.ts` file holding LeetCode's TypeScript `function twoSum(...)`, or a `.kt` file holding a Kotlin `class Solution`. Design classes like `LRUCache` and plain scripts (Kotlin: `fun main()`) work too.
 2. Start the player in any of these ways:
    - press **Ctrl+Alt+V**;
    - click the ▶ button at the top right of the editor;
@@ -27,4 +29,7 @@ Python runs inside the extension (Pyodide). You don't need Python installed, and
 
 ## Limits
 - Runs stop after 2,000 steps, and code running longer than 10 seconds is stopped.
-- Only the Python standard library is available (no numpy and so on), as on LeetCode.
+- Python has its standard library (no numpy and so on), as on LeetCode. TypeScript has LeetCode's `ListNode`, `TreeNode`, `MinPriorityQueue`, `MaxPriorityQueue`, `PriorityQueue` and `Queue`.
+- Kotlin has LeetCode's `ListNode` and `TreeNode` (unless your file defines its own), and `PriorityQueue`, `TreeMap`, `TreeSet`, `LinkedList` and `kotlin.math` without imports, as on LeetCode.
+- Kotlin runs stop after 8 seconds: it runs under the Java debugger, which is slower than running normally.
+- TypeScript code inside `async` functions and generators runs but isn't stepped through. In Kotlin, the inside of library functions (`sortedBy`, `forEach`) isn't stepped through, but the lambdas you pass them are.

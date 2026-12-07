@@ -2,9 +2,11 @@
 	import { onMount } from 'svelte';
 	import { basicSetup } from 'codemirror';
 	import { python } from '@codemirror/lang-python';
-	import { EditorState, StateEffect, StateField, RangeSetBuilder } from '@codemirror/state';
+	import { javascript } from '@codemirror/lang-javascript';
+	import { Compartment, EditorState, StateEffect, StateField, RangeSetBuilder } from '@codemirror/state';
 	import { Decoration, EditorView, GutterMarker, gutter, lineNumbers, type DecorationSet } from '@codemirror/view';
-	import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+	import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language';
+	import { kotlin } from '@codemirror/legacy-modes/mode/clike';
 	import { tags as t } from '@lezer/highlight';
 
 	interface Marks {
@@ -22,6 +24,7 @@
 		error = null,
 		linked = [],
 		linking = false,
+		lang = 'python',
 		onLine
 	}: {
 		code: string;
@@ -30,8 +33,12 @@
 		error?: number | null;
 		linked?: number[];
 		linking?: boolean;
+		lang?: 'python' | 'typescript' | 'kotlin';
 		onLine?: (line: number) => void;
 	} = $props();
+
+	const language = new Compartment();
+	const langExt = (l: string) => (l === 'typescript' ? javascript({ typescript: true }) : l === 'kotlin' ? StreamLanguage.define(kotlin) : python());
 
 	let host: HTMLDivElement;
 	let view: EditorView | undefined;
@@ -162,7 +169,7 @@
 					pointerGutter,
 					basicSetup,
 					numberClicks,
-					python(),
+					language.of(langExt(lang)),
 					syntaxHighlighting(highlight),
 					theme,
 					marksField,
@@ -171,11 +178,16 @@
 					EditorView.updateListener.of((u) => {
 						if (u.docChanged) code = u.state.doc.toString();
 					}),
-					EditorView.contentAttributes.of({ 'aria-label': 'Python code' })
+					EditorView.contentAttributes.of({ 'aria-label': 'Code' })
 				]
 			})
 		});
 		return () => view?.destroy();
+	});
+
+	$effect(() => {
+		const l = lang;
+		view?.dispatch({ effects: language.reconfigure(langExt(l)) });
 	});
 
 	// Outside changes to the code (loading an example) replace the document.

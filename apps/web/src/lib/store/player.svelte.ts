@@ -3,7 +3,7 @@ import { PythonRunner } from '../engine/runner';
 import type { CodeInfo, RunOutcome, Trace } from '../model/types';
 import { RunCache } from '../viz/run';
 import { buildPanels, type Panel } from '../viz/choose';
-import { blankSnapshot, type PlainStep, type Snapshot } from './snapshot';
+import { blankSnapshot, type PlainStep, type Snapshot, type Lang } from './snapshot';
 
 export const SPEEDS = [0.25, 0.5, 1, 1.5, 2, 3, 4];
 const STEP_MS = 800;
@@ -14,6 +14,7 @@ export type Status = 'loading' | 'ready' | 'running' | 'restarting';
 export class Player {
 	// ---- the solution
 	title = $state('Untitled solution');
+	lang = $state<Lang>('python');
 	code = $state('');
 	inputs = $state<Record<string, string>>({});
 	steps = $state<PlainStep[]>([]);
@@ -93,6 +94,7 @@ export class Player {
 	load(s: Snapshot) {
 		this.pause();
 		this.title = s.title;
+		this.lang = s.lang ?? 'python';
 		this.code = s.code;
 		this.inputs = { ...s.inputs };
 		this.steps = s.steps.map((x) => ({ text: x.text, lines: [...x.lines] }));
@@ -114,7 +116,8 @@ export class Player {
 			inputs: { ...this.inputs },
 			steps: this.steps.filter((s) => s.text.trim()).map((s) => ({ text: s.text.trim(), lines: [...s.lines].sort((a, b) => a - b) })),
 			prefs: { ...this.prefs },
-			plainFirst: this.plainFirst
+			plainFirst: this.plainFirst,
+			...(this.lang !== 'python' ? { lang: this.lang } : {})
 		};
 	}
 
@@ -127,7 +130,7 @@ export class Player {
 		if (this.detectTimer) clearTimeout(this.detectTimer);
 		this.detectTimer = setTimeout(async () => {
 			if (!this.runner) return;
-			const info = await this.runner.detect(this.code);
+			const info = await this.runner.detect(this.code, this.lang);
 			this.info = info;
 		}, 250);
 	}
@@ -139,7 +142,7 @@ export class Player {
 		this.finale = false;
 		this.running = true;
 		const code = this.code;
-		const out = await this.runner.run(code, this.inputs);
+		const out = await this.runner.run(code, this.inputs, 2000, this.lang);
 		this.running = false;
 		this.outcome = out;
 		this.tracedCode = code;

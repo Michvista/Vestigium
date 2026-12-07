@@ -10,7 +10,7 @@ The build spec is [SPEC.md](SPEC.md). Choices it didn't cover are in [DECISIONS.
 
 ## VS Code extension
 
-Use it right beside your LeetCode files: the player opens next to the editor, and the line arrow moves in **your** editor. Python runs inside the extension, so you don't need Python, Docker or the server.
+Use it right beside your LeetCode files, in **Python, TypeScript or Kotlin**: the player opens next to the editor, and the line arrow moves in **your** editor. Python and TypeScript run inside the extension, so you don't need Python, Node, Docker or the server. Kotlin needs a JDK 17+ and downloads the Kotlin compiler on first use.
 
 ```sh
 npm --prefix apps/web install && npm --prefix apps/vscode install
@@ -18,7 +18,7 @@ npm run package:vscode                          # → apps/vscode/vestigium.vsix
 code --install-extension apps/vscode/vestigium.vsix
 ```
 
-Or, in VS Code: Extensions view → **⋯** → **Install from VSIX…** and pick the file. Then open a `.py` file and press **Ctrl+Alt+V** (⌘⌥V on Mac). See [apps/vscode/README.md](apps/vscode/README.md).
+Or, in VS Code: Extensions view → **⋯** → **Install from VSIX…** and pick the file. Then open a `.py`, `.ts` or `.kt` file and press **Ctrl+Alt+V** (⌘⌥V on Mac). See [apps/vscode/README.md](apps/vscode/README.md).
 
 ## Architecture
 
@@ -72,7 +72,9 @@ Or, in VS Code: Extensions view → **⋯** → **Install from VSIX…** and pic
 | `apps/web/src/lib/store/` | Player state, IndexedDB, API client, hash links, examples |
 | `apps/web/src/lib/components/` | Studio, Editor (CodeMirror 6), SceneView (SVG), panels, terminal, finale |
 | `apps/api/src/` | `solutions/`, `shares/`, `examples/`, `health/`, `database/` (TypeORM options and migrations) |
-| `apps/vscode/` | VS Code extension: webview with the same Studio (`apps/web/src/embed`), Python in a Node worker thread |
+| `apps/vscode/` | VS Code extension: webview with the same Studio (`apps/web/src/embed`), Python and TypeScript in a Node worker thread, Kotlin in Java child processes |
+| `packages/tstrace/` | TypeScript tracer: instrumentation with the TypeScript parser, run in `node:vm` |
+| `packages/kttrace/` | Kotlin tracer: Kotlin compiler + the Java debugger (JDI), and a Kotlin analyzer in JavaScript |
 | `packages/examples/` | 23 example solutions covering every topic-table row; `examples.json` says which picture each one must pick |
 
 ## Run it
@@ -117,8 +119,11 @@ npm run test:e2e     # Playwright: production build served by NestJS + Postgres
                      #   (set CHROMIUM_PATH to use a preinstalled Chromium)
 npm run check        # svelte-check
 
-cd ../vscode
-npm test             # the extension's Python bridge, in Node
+cd ../../packages/tstrace && npm test   # TypeScript tracer
+cd ../kttrace && npm test               # Kotlin tracer (needs a JDK 17+; downloads the compiler once into .cache)
+
+cd ../../apps/vscode
+npm test             # the extension's worker bridge (Python, TypeScript, Kotlin), in Node
 xvfb-run -a npm run test:vscode   # inside a real VS Code (downloads it once into .vscode-test)
 
 cd ../api

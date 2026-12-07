@@ -48,6 +48,39 @@ The owner asked for something to install and use every day next to their LeetCod
 - **Save and Share are hidden in the extension:** there is no server, and a share link to a webview would be useless.
 - The spec's "Not in version 1" `vestigium solution.py` terminal command is still not built. The extension serves the same need inside the editor.
 
+### TypeScript (the owner's request; the spec says "Not in version 1: other languages")
+`packages/tstrace` traces TypeScript into exactly the steps and analysis the Python side produces, so every picture, sentence and test carries over.
+- **Instrumentation, not a debugger.** The TypeScript parser locates every statement, and text edits insert `__t(line, () => ({…visible names}))` before it.
+  - Loop tests and `for…of`/`for…in` iterations also call `__t`, so a loop header is a step on every pass, as in Python.
+  - Each traced function is wrapped in `__enter` / `try` / `__leave`, which gives `return` and `exception` events.
+  - `ts.transpileModule` then strips the types. Line numbers come from the original file.
+- **Same timing as the Python hook.** `__t` runs before the statement, so a step's `ran` is the frame's previous line and `next` is the coming one.
+- **`this` is the receiver**, shown like Python's `self` (`this.cache`).
+- **Values are encoded the Python way.** Arrays become `list`. `Map`, and plain objects used as maps, become `dict`, with integer-like keys turned back into numbers. `Set` becomes `set`, and class instances get fields. Non-integers and ±Infinity/NaN become strings, as Python floats do.
+- **LeetCode's TypeScript built-ins** are provided: `ListNode`, `TreeNode`, `PriorityQueue`, `MinPriorityQueue`, `MaxPriorityQueue` and `Queue`.
+  - Priority queues are drawn as their heap array, and the analysis marks their variables as heaps.
+  - `Queue` is drawn as a deque.
+  - Array methods are reported under Python's names (`push`→`append`, `shift`→`popleft`), so the stack and queue pictures recognise them.
+- **Detection:** a top-level function that no other function calls is the entry point. Classes only means a design problem, and anything else runs as a script.
+- **Not stepped through:** `async` functions and generators have no frame of their own, so their bodies run untraced.
+- **TypeScript runs only in the VS Code extension**, in the same Node worker thread as Python with the same 10-second kill. It uses `node:vm` and TypeScript 5.9, because TypeScript 7's native compiler has no JavaScript API. The website stays Python-only.
+
+### Kotlin (the owner's request)
+`packages/kttrace` traces Kotlin into the same steps and analysis as the other two languages.
+- **The Java debugger, not instrumentation.** Kotlin is compiled with the real compiler, then run in a second JVM under JDI (`java/vestigium/Trace.java`):
+  - a breakpoint sits on every line of `solution.kt`; it fires before the line runs, which is exactly when Python's line hook fires, so `ran`/`next` mean the same thing;
+  - a line split into pieces around inlined library code is still one step, unless the jump went backwards (a loop);
+  - line numbers past the end of the file belong to inlined library code (`forEach`, `repeat`) and get no breakpoint; the lambda you pass in does;
+  - a method-exit request gives `return` steps with the value, and exception events give `exception` steps (library-internal exceptions that never reach your code are ignored).
+- **Why not instrument the source like TypeScript?** Kotlin has no parser in JavaScript worth trusting with rewrites, and the compiler's line table plus JDI gives exact lines and real values (including `var`s captured by lambdas, unwrapped from Kotlin's `Ref` boxes).
+- **Values are read from fields, never by calling code** in the traced program: `ArrayList` → `list`, `HashMap`/`LinkedHashMap`/`TreeMap` → `dict` (in iteration order), `HashSet`/`TreeSet` → `set`, `ArrayDeque`/`LinkedList` → `deque`, `PriorityQueue` → its heap array (and the analysis marks it a heap, as in TypeScript), `Pair`/`Triple` → `tuple`, `StringBuilder` → text, your classes → fields. Boxed numbers and strings are cached by object id, and frames below the top are read once, because a frame's locals only change while it runs.
+- **Generated code is hidden:** property getters/setters, data class members, `$default` stubs and an empty `class Solution` constructor are not frames. Local functions show their own name (`dfs`), lambdas show `<lambda>`.
+- **LeetCode's Kotlin environment:** `ListNode`/`TreeNode` (`` `val` ``, `next`, `left`, `right`) are compiled alongside unless the file defines them, and `java.util` names (`PriorityQueue`, `TreeMap`, …) plus `kotlin.math.*` are imported. The imports go at the start of line 1, so no line number moves, and compiler columns on line 1 are shifted back.
+- **Input and output:** a small driver (`Driver.java`) builds the arguments with reflection from the method's declared types (`IntArray`, `Array<IntArray>`, `List<List<Int>>`, `String`, `Char`, `ListNode?`, …), calls the method and prints the answer as LeetCode JSON (`Unit` returns print the first argument). Design problems use the two-line input. A file with `fun main()` runs as a script.
+- **Static analysis** uses a small, forgiving Kotlin parser in JavaScript (`analyze.mjs`). Class properties used without `this.` are reported as `this.x`, because that is where the tracer shows them. `a / 2` and `shr 1` count as integer division for binary-search mids.
+- **Where it runs:** only in the VS Code extension, and it needs a JDK 17+ on the user's machine (found via the `vestigium.javaHome` setting, `JAVA_HOME`, `PATH`, or macOS's `java_home`). The first Kotlin run downloads `kotlin-compiler-embeddable` 2.5.0 and its dependencies from Maven Central into the extension's storage, checking each jar's SHA-1. The tracer's Java files ship as source and are compiled once by the user's own `javac`, so the extension contains no binaries.
+- **Speed:** the compiler stays loaded in a small server JVM (`Compile.java`), so after the first compile (about 4 s) a changed file compiles in about 0.6 s, and an unchanged file isn't recompiled. Tracing costs about 1 ms per step. The debugger stops a run after 8 seconds and returns what it recorded, before the extension's 10-second kill. Killing the worker closes the child processes' stdin, and both Java processes exit when it closes.
+
 ## Python side
 
 - **The tracer is the spec's, unchanged in behaviour.** Two optional parameters were added, without touching the hook, `snap` or `enc` logic:
@@ -104,4 +137,4 @@ The owner asked for something to install and use every day next to their LeetCod
 - **Current stable versions:** SvelteKit 3 (with the `#lib` alias instead of `$lib`), Svelte 5 runes, NestJS 12, TypeORM with migrations (`migrationsRun: true`), zod 4 validation via `StandardSchemaValidationPipe`, Pyodide 314, Vitest and Playwright.
 - **No npm workspaces.** npm 10 crashed while installing the workspace, so each app has its own lockfile; the root `package.json` only runs scripts. The Docker build upgrades to npm 11 for the same reason.
 - **NestJS Observe** (telemetry in the scaffold) was removed rather than wired up. The app sends no telemetry.
-- **Not built, per "Not in version 1":** other languages, accounts, AI explanations, third-party Python packages, a LeetCode problem database, and the `vestigium solution.py` CLI.
+- **Not built, per "Not in version 1":** languages other than Python, TypeScript and Kotlin (the last two only in the extension), accounts, AI explanations, third-party Python packages, a LeetCode problem database, and the `vestigium solution.py` CLI.

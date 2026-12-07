@@ -28,6 +28,9 @@ export function node(step: Step | undefined, v: Val | null | undefined): HeapNod
 	return step.heap[v.ref];
 }
 
+/** The receiver: Python's `self`, or `this` in TypeScript. */
+export const isSelf = (name: string) => name === 'self' || name === 'this';
+
 export const topFrame = (step: Step): Frame | undefined => step.stack[step.stack.length - 1];
 
 export const LIST_TYPES = new Set(['list', 'tuple', 'deque', 'set', 'frozenset']);
@@ -52,9 +55,10 @@ export function visibleVars(step: Step): Record<string, Val> {
 }
 
 function addSelf(step: Step, f: Frame, out: Record<string, Val>) {
-	const self = node(step, f.vars.self);
+	const key = 'self' in f.vars ? 'self' : 'this';
+	const self = node(step, f.vars[key]);
 	if (self?.fields) {
-		for (const [k, v] of Object.entries(self.fields)) out[`self.${k}`] = v;
+		for (const [k, v] of Object.entries(self.fields)) out[`${key}.${k}`] = v;
 	}
 }
 

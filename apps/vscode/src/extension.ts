@@ -9,7 +9,15 @@ interface Snapshot {
 	steps: { text: string; lines: number[] }[];
 	prefs: Record<string, string>;
 	plainFirst: boolean;
+	lang?: Lang;
 }
+
+type Lang = 'python' | 'typescript' | 'kotlin';
+/** The languages the player can run: VS Code's language id -> the runner's. */
+const LANGS: Record<string, Lang> = { python: 'python', typescript: 'typescript', javascript: 'typescript', kotlin: 'kotlin' };
+/** Without a Kotlin extension installed, VS Code calls a .kt file plain text: go by its name. */
+const langOf = (doc: vscode.TextDocument): Lang | undefined => LANGS[doc.languageId] ?? (/\.kt$/i.test(doc.fileName) ? 'kotlin' : undefined);
+const supported = (doc: vscode.TextDocument) => langOf(doc) !== undefined;
 type Extras = Omit<Snapshot, 'code'>;
 
 const VIEW = 'vestigium.player';
@@ -18,17 +26,23 @@ const key = (uri: vscode.Uri) => `vestigium:file:${uri.toString()}`;
 /** What the webview has reported, for the extension's own tests. */
 export interface TestApi {
 	events: { type: string; ran?: number | null; error?: number | null }[];
+	/** Set a file's saved inputs, as typing them into the player would. */
+	setInputs(uri: vscode.Uri, inputs: Record<string, string>): Thenable<void>;
 }
-const testApi: TestApi = { events: [] };
+const testApi: TestApi = { events: [], setInputs: () => Promise.resolve() };
 
 export function activate(ctx: vscode.ExtensionContext): TestApi {
 	let player: Player | undefined;
+	testApi.setInputs = (uri, inputs) => {
+		const x = ctx.globalState.get<Extras>(key(uri));
+		return ctx.globalState.update(key(uri), { title: x?.title ?? '', steps: [], prefs: {}, plainFirst: false, ...x, inputs });
+	};
 
 	const open = (uri?: vscode.Uri) => {
 		const doc = uri ? vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString()) : vscode.window.activeTextEditor?.document;
 		const target = doc ?? vscode.window.activeTextEditor?.document;
-		if (!target || target.languageId !== 'python') {
-			void vscode.window.showInformationMessage('Vestigium: open a Python file first, then run "Vestigium: Visualize".');
+		if (!target || !supported(target)) {
+			void vscode.window.showInformationMessage('Vestigium: open a Python, TypeScript or Kotlin file first, then run "Vestigium: Visualize".');
 			return;
 		}
 		if (player) player.show(target);
@@ -45,7 +59,7 @@ export function activate(ctx: vscode.ExtensionContext): TestApi {
 			void player.load(true);
 		}),
 		vscode.window.onDidChangeActiveTextEditor((ed) => {
-			if (ed && ed.document.languageId === 'python' && player) player.follow(ed.document);
+			if (ed && supported(ed.document) && player) player.follow(ed.document);
 		}),
 		vscode.workspace.onDidSaveTextDocument((doc) => player?.saved(doc)),
 		{ dispose: () => player?.dispose() }
@@ -95,7 +109,16 @@ class Player {
 			localResourceRoots: [media]
 		});
 		this.panel.iconPath = vscode.Uri.joinPath(ctx.extensionUri, 'icon.png');
-		this.bridge = new PyBridge(ctx.extensionUri.fsPath, (m) => void this.panel.webview.postMessage(m));
+		let status: vscode.Disposable | undefined;
+		this.bridge = new PyBridge(ctx.extensionUri.fsPath, (m) => void this.panel.webview.postMessage(m), {
+			storage: ctx.globalStorageUri.fsPath,
+			javaHome: vscode.workspace.getConfiguration('vestigium').get<string>('javaHome') || undefined,
+			onStatus: (text) => {
+				status?.dispose();
+				status = text ? vscode.window.setStatusBarMessage(`$(sync~spin) Vestigium: ${text}`) : undefined;
+			}
+		});
+		this.disposeFns.push(() => status?.dispose());
 		this.panel.webview.html = html(this.panel.webview, media);
 		this.panel.webview.onDidReceiveMessage((m) => this.onMessage(m));
 		this.panel.onDidDispose(() => this.dispose());
@@ -136,12 +159,13 @@ class Player {
 	async load(run: boolean) {
 		const x = this.extras();
 		const snapshot: Snapshot = {
-			title: x?.title ?? basename(this.doc.fileName, '.py'),
+			title: x?.title ?? basename(this.doc.fileName).replace(/\.[^.]+$/, ''),
 			code: this.doc.getText(),
 			inputs: x?.inputs ?? {},
 			steps: x?.steps ?? [],
 			prefs: x?.prefs ?? {},
-			plainFirst: x?.plainFirst ?? false
+			plainFirst: x?.plainFirst ?? false,
+			lang: langOf(this.doc)
 		};
 		await this.panel.webview.postMessage({ type: 'load', snapshot, run });
 	}
@@ -153,7 +177,7 @@ class Player {
 		if (m.type === 'ready') void this.load(this.extras() !== undefined);
 		else if (m.type === 'save' && m.snapshot) {
 			// The file is the source of truth for the code; keep everything else per file.
-			const { code: _code, ...extras } = m.snapshot;
+			const { code: _code, lang: _lang, ...extras } = m.snapshot;
 			void this.ctx.globalState.update(key(this.doc.uri), extras);
 		} else if (m.type === 'step') this.mark(m.ran ?? null, m.next ?? null, m.error ?? null);
 	}

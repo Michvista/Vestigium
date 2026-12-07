@@ -1,0 +1,9 @@
+{
+	"name": "@vestigium/kttrace",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "Traces Kotlin line by line, under the Java debugger, into the same steps Vestigium's Python tracer records.",
+	"exports": { ".": "./kotlin.mjs", "./analyze": "./analyze.mjs" },
+	"scripts": { "test": "node --test --test-concurrency=1 test/*.test.mjs" }
+}
