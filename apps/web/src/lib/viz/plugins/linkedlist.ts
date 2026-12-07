@@ -68,6 +68,14 @@ function slots(ctx: VizContext, cls: string) {
 	});
 }
 
+function orderSlots(step: Step, refs: string[]) {
+	const slot = new Map<string, { lane: number; col: number }>();
+	chains(step, refs)
+		.sort((a, b) => b.length - a.length)
+		.forEach((chain, lane) => chain.forEach((r, col) => slot.set(r, { lane, col })));
+	return slot;
+}
+
 /** Linked lists (and the list inside an LRU cache): nodes and arrows, both ways when there is a prev. */
 export const linkedListPlugin: VizPlugin = {
 	id: 'linkedlist',
@@ -81,7 +89,11 @@ export const linkedListPlugin: VizPlugin = {
 	draw(ctx) {
 		if (ctx.subject.kind !== 'nodes') return fit([]);
 		const step = ctx.step;
-		const sl = slots(ctx, ctx.subject.cls);
+		// Singly linked: every node keeps one place for the whole run, so a reversal shows arrows
+		// turning round. Doubly linked (an LRU list): nodes sit in list order, so a node that is
+		// used glides to the front.
+		const doubly = ctx.subject.refs.some((r) => step.heap[r]?.fields && 'prev' in step.heap[r].fields!);
+		const sl = doubly ? orderSlots(step, ctx.subject.refs) : slots(ctx, ctx.subject.cls);
 		const items: Item[] = [];
 		const lanes = new Set<number>();
 		const pos = (r: string) => {

@@ -90,9 +90,9 @@ export const queuePlugin: VizPlugin = {
 			const t = toneFor(ctx, ref, i);
 			items.push({ kind: 'box', key: `q:${i}`, x: x0 + i * QW, y: y0, w: QW - 6, h: 38, text: cellText(ctx.step, v), tone: t.tone ?? 'base', badge: t.badge === 'new' ? 'joined' : t.badge });
 		});
-		items.push({ kind: 'text', key: 'q:front', x: x0, y: y0 + 56, text: 'front', tone: 'muted', size: 11 });
+		items.push({ kind: 'text', key: 'q:front', x: x0, y: y0 + 56, text: vals.length === 1 ? 'front = back' : 'front', tone: 'muted', size: 11 });
 		const end = x0 + Math.max(1, Math.min(vals.length, 14)) * QW - 6;
-		items.push({ kind: 'text', key: 'q:back', x: end, y: y0 + 56, text: vals.length > 14 ? `back (+${vals.length - 14})` : 'back', tone: 'muted', size: 11, anchor: 'end' });
+		if (vals.length !== 1) items.push({ kind: 'text', key: 'q:back', x: end, y: y0 + 56, text: vals.length > 14 ? `back (+${vals.length - 14})` : 'back', tone: 'muted', size: 11, anchor: 'end' });
 		if (!vals.length) items.push({ kind: 'text', key: 'q:empty', x: x0, y: y0 + 24, text: 'empty', tone: 'muted' });
 		return fit(items);
 	}

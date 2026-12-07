@@ -19,10 +19,5 @@ export default defineConfig({
 		proxy: { '/api': { target: API, changeOrigin: true } },
 		fs: { allow: ['../../packages'] }
 	},
-	worker: { format: 'es' },
-	test: {
-		include: ['tests/unit/**/*.test.ts'],
-		testTimeout: 60_000,
-		hookTimeout: 60_000
-	}
+	worker: { format: 'es' }
 });

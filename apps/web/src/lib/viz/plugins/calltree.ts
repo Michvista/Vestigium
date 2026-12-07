@@ -16,9 +16,9 @@ export interface CallNode {
 	results: string[];
 }
 
-const argText = (step: Step, vars: Record<string, import('../../model/types').Val>) =>
+const argText = (step: Step, vars: Record<string, import('../../model/types').Val>, params?: string[]) =>
 	Object.entries(vars)
-		.filter(([k]) => k !== 'self')
+		.filter(([k]) => k !== 'self' && (!params || params.includes(k)))
 		.slice(0, 3)
 		.map(([, v]) => {
 			const t = show(step, v);
@@ -27,7 +27,7 @@ const argText = (step: Step, vars: Record<string, import('../../model/types').Va
 		.join(', ');
 
 /** Rebuild every call from the stacks the tracer recorded; returns end a call. */
-export function buildCalls(steps: Step[]): CallNode[] {
+export function buildCalls(steps: Step[], params: Record<string, string[]> = {}): CallNode[] {
 	const nodes: CallNode[] = [];
 	const path: number[] = [];
 	// A list that ever shrinks is a working list (a path being built), not a list of results.
@@ -44,7 +44,7 @@ export function buildCalls(steps: Step[]): CallNode[] {
 		while (path.length < depth) {
 			const f = s.stack[path.length];
 			const parent = path.length ? path[path.length - 1] : null;
-			const node: CallNode = { id: nodes.length, fn: f.fn, args: argText(s, f.vars), parent, children: [], start: i, end: null, results: [] };
+			const node: CallNode = { id: nodes.length, fn: f.fn, args: argText(s, f.vars, params[f.fn]), parent, children: [], start: i, end: null, results: [] };
 			nodes.push(node);
 			if (parent !== null) nodes[parent].children.push(node.id);
 			path.push(node.id);
@@ -85,7 +85,7 @@ export const callTreePlugin: VizPlugin = {
 		return ctx.trace.analysis.recursive.length ? 0.9 : 0;
 	},
 	draw(ctx) {
-		const calls = ctx.run.once('calls', () => buildCalls(ctx.trace.steps));
+		const calls = ctx.run.once('calls', () => buildCalls(ctx.trace.steps, ctx.trace.analysis.params));
 		const rec = new Set(ctx.trace.analysis.recursive);
 		// Show the recursive calls only, rooted at the first one.
 		const shown = calls.filter((c) => rec.has(c.fn)).slice(0, 400);

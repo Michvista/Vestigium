@@ -68,6 +68,8 @@ export function buildPanels(run: RunCache, index: number, prefs: Record<string, 
 			console.error(`picture ${plugin.id} failed`, e);
 			scene = emptyScene(`could not draw this as ${plugin.label}`);
 		}
+		// The panel header already names the structure; a plugin's own title (key 't') would repeat it.
+		scene = { ...scene, items: scene.items.filter((it) => it.key !== 't') };
 		panels.push({ subject, plugin, options, scene, lastChange: lastChangeOf(run, index, subject) });
 	}
 	const pinRank = (p: Panel) => {

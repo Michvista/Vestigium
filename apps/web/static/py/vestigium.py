@@ -268,7 +268,7 @@ def analyze(source):
     a = {
         "indexVars": {}, "gridVars": {}, "methods": {}, "heaps": [], "sortLike": [], "dpLike": [],
         "builtFrom": {}, "mids": [], "bitOps": False, "conds": {}, "loops": [], "funcs": [],
-        "recursive": [], "lines": {}, "lineCount": len(source.splitlines()), "names": [],
+        "recursive": [], "params": {}, "lines": {}, "lineCount": len(source.splitlines()), "names": [],
     }
     lines = a["lines"]
 
@@ -338,6 +338,9 @@ def analyze(source):
             a["bitOps"] = True
         elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
             a["funcs"].append(n.name)
+            args = n.args
+            a["params"][n.name] = [x.arg for x in args.posonlyargs + args.args + args.kwonlyargs] + \
+                ([args.vararg.arg] if args.vararg else []) + ([args.kwarg.arg] if args.kwarg else [])
             for c in ast.walk(n):
                 if isinstance(c, ast.Call):
                     nm = c.func.id if isinstance(c.func, ast.Name) else (c.func.attr if isinstance(c.func, ast.Attribute) and isinstance(c.func.value, ast.Name) and c.func.value.id == "self" else None)

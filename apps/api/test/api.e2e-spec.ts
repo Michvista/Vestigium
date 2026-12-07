@@ -3,7 +3,10 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
-import { configure } from '../src/main.js';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { configure, serveWeb } from '../src/main.js';
 import { ExamplesService } from '../src/examples/examples.service.js';
 
 describe('Vestigium API (e2e, real Postgres)', () => {
@@ -13,6 +16,11 @@ describe('Vestigium API (e2e, real Postgres)', () => {
     const mod = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = mod.createNestApplication<NestExpressApplication>({ bodyParser: false });
     configure(app, 'http://localhost:5173');
+    const web = mkdtempSync(join(tmpdir(), 'vestigium-web-'));
+    mkdirSync(join(web, '_app', 'immutable'), { recursive: true });
+    writeFileSync(join(web, '200.html'), '<!doctype html><title>Vestigium</title>');
+    writeFileSync(join(web, '_app', 'immutable', 'a.js'), 'export {}');
+    serveWeb(app, web);
     await app.init();
     const db = app.get(DataSource);
     await db.query('TRUNCATE solutions, shares');
@@ -124,6 +132,22 @@ describe('Vestigium API (e2e, real Postgres)', () => {
       expect(a).toBe(b);
       const res = await request(app.getHttpServer()).get('/api/examples').expect(200);
       expect(res.body.length).toBe(a);
+    });
+  });
+
+  describe('web app', () => {
+    it('serves the single-page app for deep links such as /s/:slug and /e/:slug', async () => {
+      for (const path of ['/', '/s/abcdefghij', '/e/binary-search']) {
+        const res = await request(app.getHttpServer()).get(path).expect(200);
+        expect(res.text).toContain('<title>Vestigium</title>');
+      }
+    });
+
+    it('lets browsers keep hashed assets and still answers unknown API routes with JSON 404', async () => {
+      const asset = await request(app.getHttpServer()).get('/_app/immutable/a.js').expect(200);
+      expect(asset.headers['cache-control']).toContain('immutable');
+      const res = await request(app.getHttpServer()).get('/api/nope').expect(404);
+      expect(res.body.statusCode).toBe(404);
     });
   });
 });

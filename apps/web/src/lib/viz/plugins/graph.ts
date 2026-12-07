@@ -163,7 +163,7 @@ export const graphPlugin: VizPlugin = {
 		if (GRAPHY.test(leaf(name))) return 0.85;
 		const rows = (n?.items ?? []).map((v) => (isRef(v) ? ctx.step.heap[v.ref]?.items?.length : -1));
 		const ragged = new Set(rows).size > 1;
-		return ragged ? 0.6 : 0.15;
+		return ragged ? 0.2 : 0.15;
 	},
 	draw(ctx) {
 		const n = subjectNode(ctx);

@@ -69,6 +69,8 @@ export interface Analysis {
 	loops: number[];
 	funcs: string[];
 	recursive: string[];
+	/** Parameter names of every function, so a call shows its arguments and not its closure. */
+	params: Record<string, string[]>;
 	lines: Record<string, LineInfo>;
 	lineCount: number;
 	names: string[];

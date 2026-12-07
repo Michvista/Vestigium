@@ -2,7 +2,7 @@ import type { VizPlugin } from '../plugin';
 import { fit, type Item, type Tone } from '../scene';
 import { title, toneFor } from '../draw';
 import { subjectNames, subjectNode, subjectRef } from './common';
-import { keyOf, show } from '../../model/state';
+import { isRef, keyOf, show } from '../../model/state';
 
 const KW = 110;
 const VW = 170;
@@ -33,7 +33,8 @@ export const hashmapPlugin: VizPlugin = {
 			const t = toneFor(ctx, ref, key);
 			const y = y0 + 20 + i * RH;
 			items.push({ kind: 'box', key: `k:${key}`, x: x0, y, w: KW - 4, h: RH - 4, text: clip(show(ctx.step, k), 14), tone: t.tone ?? 'base', badge: t.badge });
-			items.push({ kind: 'box', key: `v:${key}`, x: x0 + KW, y, w: VW, h: RH - 4, text: clip(show(ctx.step, v), 22), tone: t.tone === 'changed' ? 'changed' : 'base' });
+			const obj = isRef(v) && ctx.step.heap[v.ref]?.fields ? `→ ${ctx.step.heap[v.ref].type}(${show(ctx.step, v)})` : show(ctx.step, v);
+			items.push({ kind: 'box', key: `v:${key}`, x: x0 + KW, y, w: VW, h: RH - 4, text: clip(obj, 22), tone: t.tone === 'changed' ? 'changed' : 'base' });
 		});
 		// A lookup for a key that is not there: show the missing key as a ghost row.
 		const misses = [...(ctx.changes.lookups.get(ref) ?? [])].filter(([, hit]) => !hit);

@@ -4,3 +4,6 @@ dist
 *.log
 __pycache__
 .DS_Store
+*.tsbuildinfo
+test-results
+playwright-report

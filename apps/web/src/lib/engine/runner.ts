@@ -100,7 +100,7 @@ export class PythonRunner {
 		const id = this.nextId++;
 		return new Promise((resolve) => {
 			this.pending.set(id, { resolve });
-			this.worker!.postMessage({ type: 'run', id, source, inputs, maxSteps });
+			this.worker!.postMessage({ type: 'run', id, source, inputs: JSON.parse(JSON.stringify(inputs)), maxSteps });
 		});
 	}
 }

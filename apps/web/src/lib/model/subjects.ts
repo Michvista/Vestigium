@@ -90,12 +90,14 @@ export function findSubjects(step: Step, analysis: Analysis): Subject[] {
 	// subtree, but the picture should keep the whole tree).
 	const holders: Val[] = [];
 	for (const f of step.stack) {
-		for (const v of Object.values(f.vars)) {
+		for (const [k, v] of Object.entries(f.vars)) {
+			if (k === 'self') continue;
 			holders.push(v);
 			const n = isRef(v) ? step.heap[v.ref] : undefined;
 			if (n?.items && !n.fields) holders.push(...n.items.slice(0, 50));
 		}
 	}
+	for (const [k, v] of Object.entries(vars)) if (k.startsWith('self.')) holders.push(v);
 	for (const v of holders) {
 		{
 			if (!isRef(v)) continue;

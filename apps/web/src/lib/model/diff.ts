@@ -45,8 +45,8 @@ function isPointer(a: Analysis, name: string, vars?: Record<string, Val>, step?:
 	return a.mids.some((m) => m.mid === name || m.lo === name || m.hi === name);
 }
 
-function describeArgs(step: Step, vars: Record<string, Val>): string {
-	const entries = Object.entries(vars).filter(([k]) => k !== 'self');
+function describeArgs(step: Step, vars: Record<string, Val>, params?: string[]): string {
+	const entries = Object.entries(vars).filter(([k]) => k !== 'self' && (!params || params.includes(k)));
 	if (!entries.length) return '';
 	const [k, v] = entries[0];
 	const n = node(step, v);
@@ -226,9 +226,9 @@ export function computeChanges(steps: Step[], i: number, analysis: Analysis): Ch
 	// ------------------------------------------------ calls and returns
 	const isClassBody = (fn: string) => /^[A-Z]/.test(fn) && !analysis.funcs.includes(fn);
 	if (step.stack.length > prev.stack.length && top) {
-		sentences.push(isClassBody(top.fn) ? `defining class ${code(top.fn)}` : `calling ${code(top.fn)}${describeArgs(step, top.vars)}`);
+		sentences.push(isClassBody(top.fn) ? `defining class ${code(top.fn)}` : `calling ${code(top.fn)}${describeArgs(step, top.vars, analysis.params?.[top.fn])}`);
 		ch.kind = 'call';
-		ch.score += 2;
+		if (!isClassBody(top.fn)) ch.score += 2;
 	}
 	if (step.event === 'return' && top) {
 		const v = step.value;
@@ -236,7 +236,7 @@ export function computeChanges(steps: Step[], i: number, analysis: Analysis): Ch
 		else if (isClassBody(top.fn)) sentences.push(`class ${code(top.fn)} is ready`);
 		else sentences.push(`${code(top.fn)} gave back ${v ? show(step, v) : 'None'}`);
 		ch.kind = 'return';
-		ch.score += 2;
+		if (!isClassBody(top.fn) && top.fn !== '<module>') ch.score += 2;
 		if (isRef(v)) ch.touched.add(v.ref);
 	}
 	if (step.event === 'exception' && step.error) {
