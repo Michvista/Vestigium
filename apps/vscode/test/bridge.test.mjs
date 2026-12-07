@@ -125,7 +125,7 @@ test('Kotlin compiles once, then runs a Solution with LeetCode input', { skip: !
 test('killing a Kotlin run also ends its Java processes', { skip: (!jdk || process.platform === 'win32') && 'no JDK 17+', timeout: 180_000 }, async () => {
 	const h = harness();
 	const started = h.next((m) => m.wid === 8 && m.data?.type === 'started', 180_000);
-	h.bridge.handle({ type: 'py', wid: 8, msg: { type: 'run', id: 1, source: 'fun main() {\n    Thread.sleep(60_000)\n}\n', inputs: {}, maxSteps: 2000, lang: 'kotlin' } });
+	h.bridge.handle({ type: 'py', wid: 8, msg: { type: 'run', id: 1, source: `fun main() {\n    Thread.sleep(60_000)\n}\n// ${Date.now()}: new text, so it compiles and the compiler is running too\n`, inputs: {}, maxSteps: 2000, lang: 'kotlin' } });
 	await started;
 	await new Promise((r) => setTimeout(r, 1500));
 	assert.ok(javaProcs() >= 2, 'the compiler and the tracer are running');

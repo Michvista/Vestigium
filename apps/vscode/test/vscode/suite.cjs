@@ -11,6 +11,7 @@ const until = async (what, fn, ms = 90_000) => {
 		if (v) return v;
 		await new Promise((r) => setTimeout(r, 200));
 	}
+	if (process.env.VESTIGIUM_SHOT_FAIL) require('node:child_process').execSync(`import -window root ${process.env.VESTIGIUM_SHOT_FAIL}`);
 	throw new Error(`timed out waiting for ${what}; last events: ${JSON.stringify(globalThis.__events?.slice(-12))}`);
 };
 
@@ -77,12 +78,18 @@ exports.run = async () => {
 	const ktFrom = api.events.length;
 	await vscode.window.showTextDocument(ktDoc, vscode.ViewColumn.One);
 	await until('the Kotlin file to load', () => vscode.window.tabGroups.all.flatMap((g) => g.tabs).some((t) => t.label === '▶ two-sum.kt'));
-	await vscode.commands.executeCommand('vestigium.run');
 	await until('the first save for the Kotlin file', () => api.events.slice(ktFrom).some((e) => e.type === 'save'));
 	await api.setInputs(ktDoc.uri, { nums: '[2,7,11,15]', target: '9' });
 	const ktRun = api.events.length;
-	await vscode.commands.executeCommand('vestigium.run');
-	await until('Kotlin steps on the right lines', () => api.events.slice(ktRun).filter((e) => e.type === 'step' && e.ran >= 3 && e.ran <= 7).length > 3, 180_000);
+	// The first Kotlin run starts the compiler; Run is ignored while a run is going, so press it
+	// again until the steps come.
+	const ktSteps = () => api.events.slice(ktRun).filter((e) => e.type === 'step' && e.ran >= 3 && e.ran <= 7).length > 3;
+	for (let tries = 0; tries < 12 && !ktSteps(); tries++) {
+		await vscode.commands.executeCommand('vestigium.run');
+		const end = Date.now() + 15_000;
+		while (Date.now() < end && !ktSteps()) await new Promise((r) => setTimeout(r, 250));
+	}
+	await until('Kotlin steps on the right lines', ktSteps, 1000);
 	if (process.env.VESTIGIUM_SHOT_KT) {
 		await new Promise((r) => setTimeout(r, 2500));
 		require('node:child_process').execSync(`import -window root ${process.env.VESTIGIUM_SHOT_KT}`);

@@ -314,8 +314,7 @@ export function createKotlin({ storage, onStatus = () => {}, javaHome } = {}) {
 		/** Compiles (cached), then calls started() and traces. Same result shape as the other languages. */
 		async run(source, info, inputs = {}, maxSteps = 2000, started = () => {}) {
 			info = info && info.mode ? info : detect(source);
-			const c = await compile(source);
-			if (c.error) return { syntaxError: c.error };
+			// Inputs are checked first: a fresh file with empty boxes answers at once, before compiling.
 			const req = { mode: info.mode, facade: info.facade };
 			if (info.mode === 'solution') {
 				const params = info.params ?? [];
@@ -330,6 +329,8 @@ export function createKotlin({ storage, onStatus = () => {}, javaHome } = {}) {
 			} else if (info.mode === 'design') {
 				Object.assign(req, { operations: inputs.operations ?? '', arguments: inputs.arguments ?? '' });
 			}
+			const c = await compile(source);
+			if (c.error) return { syntaxError: c.error };
 			started();
 			const r = await trace(c.s, c.dir, c.out, req, source.split('\n').length, maxSteps);
 			if (r.inputError) return { inputError: r.inputError };
