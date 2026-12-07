@@ -17,3 +17,4 @@ node_modules/typescript/lib/**
 node_modules/typescript/bin/**
 node_modules/typescript/*.txt
 node_modules/typescript/SECURITY.md
+.storage/**

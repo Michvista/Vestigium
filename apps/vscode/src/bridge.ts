@@ -4,12 +4,22 @@ import { join } from 'node:path';
 
 export type Send = (msg: unknown) => void;
 
+export interface BridgeOptions {
+	/** Where Kotlin keeps its compiler and compiled runs (the extension's global storage). */
+	storage?: string;
+	/** A JDK to use for Kotlin instead of JAVA_HOME / PATH. */
+	javaHome?: string;
+	/** Long first-time work (downloading the Kotlin compiler); null when it is over. */
+	onStatus?: (text: string | null) => void;
+}
+
 export class PyBridge {
 	private workers = new Map<number, Worker>();
 
 	constructor(
 		private root: string,
-		private send: Send
+		private send: Send,
+		private opts: BridgeOptions = {}
 	) {}
 
 	/** Handle a message from the webview. Returns true if it was a Python message. */
@@ -34,9 +44,14 @@ export class PyBridge {
 		if (existing) return existing;
 		const w = new Worker(join(this.root, 'worker', 'pyworker.mjs'), {
 			// Deep recursion in Python needs more stack than the default.
-			resourceLimits: { stackSizeMb: 16 }
+			resourceLimits: { stackSizeMb: 16 },
+			workerData: { storage: this.opts.storage ?? join(this.root, '.storage'), javaHome: this.opts.javaHome }
 		});
-		w.on('message', (data) => this.send({ type: 'py', wid, data }));
+		w.on('message', (data) => {
+			if (data?.type === 'status') return this.opts.onStatus?.(data.text ?? null);
+			if (data?.type === 'started' || data?.type === 'result' || data?.type === 'crash') this.opts.onStatus?.(null);
+			this.send({ type: 'py', wid, data });
+		});
 		w.on('error', (e) => this.send({ type: 'py-error', wid, message: e.message }));
 		this.workers.set(wid, w);
 		return w;
@@ -45,6 +60,9 @@ export class PyBridge {
 	kill(wid: number) {
 		const w = this.workers.get(wid);
 		this.workers.delete(wid);
+		this.opts.onStatus?.(null);
+		// Kotlin runs in child processes: ask the worker to stop them before it goes
+		w?.postMessage({ type: 'stop' });
 		void w?.terminate();
 	}
 

@@ -95,12 +95,18 @@
 		p.trace && (p.finale || p.index === p.total - 1) ? p.trace.stdout : (step?.stdout ?? '')
 	);
 	const ts = $derived(p.lang === 'typescript');
+	const kt = $derived(p.lang === 'kotlin');
+	const langName = $derived(ts ? 'TypeScript' : kt ? 'Kotlin' : 'Python');
 	const terminalError = $derived.by(() => {
 		const o = p.outcome;
 		if (!o) return null;
-		if (o.kind === 'syntax') return ts ? `solution.ts:${o.line}:${o.col} - error: ${o.msg}` : `  File "solution.py", line ${o.line}\nSyntaxError: ${o.msg}`;
-		if (o.kind === 'timeout') return `Stopped: the code ran for more than 10 seconds, so ${ts ? 'it' : 'Python'} was restarted.`;
-		if (o.kind === 'crash') return `${ts ? 'The runner' : 'Python'} stopped: ${o.msg}`;
+		if (o.kind === 'syntax') {
+			if (ts) return `solution.ts:${o.line}:${o.col} - error: ${o.msg}`;
+			if (kt) return `solution.kt:${o.line}:${o.col}: error: ${o.msg}`;
+			return `  File "solution.py", line ${o.line}\nSyntaxError: ${o.msg}`;
+		}
+		if (o.kind === 'timeout') return `Stopped: the code ran for more than 10 seconds, so ${ts || kt ? 'it' : 'Python'} was restarted.`;
+		if (o.kind === 'crash') return `${ts || kt ? 'The runner' : 'Python'} stopped: ${o.msg}`;
 		if (o.kind === 'input') return `Input: ${o.msg}`;
 		if (o.kind === 'trace' && p.index === p.total - 1 && o.trace.error) {
 			return o.trace.error === 'step_limit'
@@ -273,7 +279,7 @@
 			{:else}
 				<div class="codehead">
 					<span class="eyebrow">Code</span>
-					<span class="mode">{p.info.mode === 'solution' ? (ts && !p.info.className ? `function ${p.info.method}` : 'class Solution') : p.info.mode === 'design' ? 'design class' : 'script'}{ts ? ' · TypeScript' : ''}</span>
+					<span class="mode">{p.info.mode === 'solution' ? ((ts || kt) && !p.info.className ? `function ${p.info.method}` : 'class Solution') : p.info.mode === 'design' ? 'design class' : 'script'}{ts || kt ? ` · ${langName}` : ''}</span>
 					{#if p.stale}<span class="stale">edited · run again</span>{/if}
 				</div>
 				<div class="editorwrap">
@@ -298,7 +304,7 @@
 					{:else if step}
 						{#each parts(sentence) as part}{#if part.code}<code>{part.t}</code>{:else}{part.t}{/if}{/each}
 					{:else if p.status === 'loading'}
-						{ts ? 'Starting…' : `Loading Python${host ? '' : ' in your browser'}…`}
+						{ts || kt ? 'Starting…' : `Loading Python${host ? '' : ' in your browser'}…`}
 					{:else}
 						Press Run to watch it go, line by line.
 					{/if}
@@ -339,7 +345,7 @@
 		</section>
 
 		<section class="col term" class:raised={p.finale} aria-label="Terminal">
-			<Terminal prompt={ts ? '$ npx tsx solution.ts' : '$ python solution.py'} text={terminalText} error={terminalError} typing={p.finale} reducedMotion={p.reducedMotion} />
+			<Terminal prompt={ts ? '$ npx tsx solution.ts' : kt ? '$ kotlinc solution.kt && kotlin SolutionKt' : '$ python solution.py'} text={terminalText} error={terminalError} typing={p.finale} reducedMotion={p.reducedMotion} />
 		</section>
 	</main>
 

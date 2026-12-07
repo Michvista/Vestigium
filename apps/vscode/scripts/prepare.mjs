@@ -1,4 +1,5 @@
-// Gathers what the extension ships: the webview bundle (built from apps/web) and the Python files.
+// Gathers what the extension ships: the webview bundle (built from apps/web), the Python files and
+// the TypeScript and Kotlin tracers.
 import { cpSync, mkdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
@@ -14,4 +15,9 @@ for (const f of ['tracer.py', 'vestigium.py']) cpSync(join(web, 'static', 'py', 
 const ts = join(root, '..', '..', 'packages', 'tstrace');
 mkdirSync(join(root, 'worker', 'tstrace'), { recursive: true });
 for (const f of ['instrument.mjs', 'runtime.mjs']) cpSync(join(ts, f), join(root, 'worker', 'tstrace', f));
-console.log('prepared media/, python/ and worker/tstrace/');
+// The Kotlin runner: its JavaScript, and the Java tracer the user's JDK compiles on first use.
+const kt = join(root, '..', '..', 'packages', 'kttrace');
+mkdirSync(join(root, 'worker', 'kttrace', 'java', 'vestigium'), { recursive: true });
+for (const f of ['analyze.mjs', 'kotlin.mjs']) cpSync(join(kt, f), join(root, 'worker', 'kttrace', f));
+for (const f of ['Json.java', 'Driver.java', 'Trace.java', 'Compile.java']) cpSync(join(kt, 'java', 'vestigium', f), join(root, 'worker', 'kttrace', 'java', 'vestigium', f));
+console.log('prepared media/, python/, worker/tstrace/ and worker/kttrace/');

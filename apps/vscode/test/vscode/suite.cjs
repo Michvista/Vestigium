@@ -1,4 +1,5 @@
-// Runs inside a real VS Code (see run.mjs): open a Python file, visualize it, check it plays.
+// Runs inside a real VS Code (see run.mjs): open a Python file, visualize it, check it plays;
+// then a TypeScript file and a Kotlin file.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const vscode = require('vscode');
@@ -62,5 +63,28 @@ exports.run = async () => {
 	if (process.env.VESTIGIUM_SHOT_TS) {
 		await new Promise((r) => setTimeout(r, 2500));
 		require('node:child_process').execSync(`import -window root ${process.env.VESTIGIUM_SHOT_TS}`);
+	}
+
+	// Kotlin: a .kt file is plain text without a Kotlin extension, and still plays (needs a JDK).
+	let jdk = true;
+	try {
+		require('node:child_process').execSync('java -version', { stdio: 'ignore' });
+	} catch {
+		jdk = false;
+	}
+	if (!jdk) return;
+	const ktDoc = await vscode.workspace.openTextDocument(path.join(__dirname, 'workspace', 'two-sum.kt'));
+	const ktFrom = api.events.length;
+	await vscode.window.showTextDocument(ktDoc, vscode.ViewColumn.One);
+	await until('the Kotlin file to load', () => vscode.window.tabGroups.all.flatMap((g) => g.tabs).some((t) => t.label === '▶ two-sum.kt'));
+	await vscode.commands.executeCommand('vestigium.run');
+	await until('the first save for the Kotlin file', () => api.events.slice(ktFrom).some((e) => e.type === 'save'));
+	await api.setInputs(ktDoc.uri, { nums: '[2,7,11,15]', target: '9' });
+	const ktRun = api.events.length;
+	await vscode.commands.executeCommand('vestigium.run');
+	await until('Kotlin steps on the right lines', () => api.events.slice(ktRun).filter((e) => e.type === 'step' && e.ran >= 3 && e.ran <= 7).length > 3, 180_000);
+	if (process.env.VESTIGIUM_SHOT_KT) {
+		await new Promise((r) => setTimeout(r, 2500));
+		require('node:child_process').execSync(`import -window root ${process.env.VESTIGIUM_SHOT_KT}`);
 	}
 };

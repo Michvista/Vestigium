@@ -5,7 +5,8 @@
 	import { javascript } from '@codemirror/lang-javascript';
 	import { Compartment, EditorState, StateEffect, StateField, RangeSetBuilder } from '@codemirror/state';
 	import { Decoration, EditorView, GutterMarker, gutter, lineNumbers, type DecorationSet } from '@codemirror/view';
-	import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+	import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language';
+	import { kotlin } from '@codemirror/legacy-modes/mode/clike';
 	import { tags as t } from '@lezer/highlight';
 
 	interface Marks {
@@ -32,12 +33,12 @@
 		error?: number | null;
 		linked?: number[];
 		linking?: boolean;
-		lang?: 'python' | 'typescript';
+		lang?: 'python' | 'typescript' | 'kotlin';
 		onLine?: (line: number) => void;
 	} = $props();
 
 	const language = new Compartment();
-	const langExt = (l: string) => (l === 'typescript' ? javascript({ typescript: true }) : python());
+	const langExt = (l: string) => (l === 'typescript' ? javascript({ typescript: true }) : l === 'kotlin' ? StreamLanguage.define(kotlin) : python());
 
 	let host: HTMLDivElement;
 	let view: EditorView | undefined;

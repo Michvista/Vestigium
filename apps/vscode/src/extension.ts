@@ -9,12 +9,15 @@ interface Snapshot {
 	steps: { text: string; lines: number[] }[];
 	prefs: Record<string, string>;
 	plainFirst: boolean;
-	lang?: 'python' | 'typescript';
+	lang?: Lang;
 }
 
+type Lang = 'python' | 'typescript' | 'kotlin';
 /** The languages the player can run: VS Code's language id -> the runner's. */
-const LANGS: Record<string, 'python' | 'typescript'> = { python: 'python', typescript: 'typescript', javascript: 'typescript' };
-const supported = (doc: vscode.TextDocument) => doc.languageId in LANGS;
+const LANGS: Record<string, Lang> = { python: 'python', typescript: 'typescript', javascript: 'typescript', kotlin: 'kotlin' };
+/** Without a Kotlin extension installed, VS Code calls a .kt file plain text: go by its name. */
+const langOf = (doc: vscode.TextDocument): Lang | undefined => LANGS[doc.languageId] ?? (/\.kt$/i.test(doc.fileName) ? 'kotlin' : undefined);
+const supported = (doc: vscode.TextDocument) => langOf(doc) !== undefined;
 type Extras = Omit<Snapshot, 'code'>;
 
 const VIEW = 'vestigium.player';
@@ -39,7 +42,7 @@ export function activate(ctx: vscode.ExtensionContext): TestApi {
 		const doc = uri ? vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString()) : vscode.window.activeTextEditor?.document;
 		const target = doc ?? vscode.window.activeTextEditor?.document;
 		if (!target || !supported(target)) {
-			void vscode.window.showInformationMessage('Vestigium: open a Python or TypeScript file first, then run "Vestigium: Visualize".');
+			void vscode.window.showInformationMessage('Vestigium: open a Python, TypeScript or Kotlin file first, then run "Vestigium: Visualize".');
 			return;
 		}
 		if (player) player.show(target);
@@ -106,7 +109,16 @@ class Player {
 			localResourceRoots: [media]
 		});
 		this.panel.iconPath = vscode.Uri.joinPath(ctx.extensionUri, 'icon.png');
-		this.bridge = new PyBridge(ctx.extensionUri.fsPath, (m) => void this.panel.webview.postMessage(m));
+		let status: vscode.Disposable | undefined;
+		this.bridge = new PyBridge(ctx.extensionUri.fsPath, (m) => void this.panel.webview.postMessage(m), {
+			storage: ctx.globalStorageUri.fsPath,
+			javaHome: vscode.workspace.getConfiguration('vestigium').get<string>('javaHome') || undefined,
+			onStatus: (text) => {
+				status?.dispose();
+				status = text ? vscode.window.setStatusBarMessage(`$(sync~spin) Vestigium: ${text}`) : undefined;
+			}
+		});
+		this.disposeFns.push(() => status?.dispose());
 		this.panel.webview.html = html(this.panel.webview, media);
 		this.panel.webview.onDidReceiveMessage((m) => this.onMessage(m));
 		this.panel.onDidDispose(() => this.dispose());
@@ -153,7 +165,7 @@ class Player {
 			steps: x?.steps ?? [],
 			prefs: x?.prefs ?? {},
 			plainFirst: x?.plainFirst ?? false,
-			lang: LANGS[this.doc.languageId]
+			lang: langOf(this.doc)
 		};
 		await this.panel.webview.postMessage({ type: 'load', snapshot, run });
 	}

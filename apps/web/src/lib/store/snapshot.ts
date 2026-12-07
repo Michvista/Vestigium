@@ -16,7 +16,7 @@ export interface Snapshot {
 	lang?: Lang;
 }
 
-export type Lang = 'python' | 'typescript';
+export type Lang = 'python' | 'typescript' | 'kotlin';
 
 export const blankSnapshot = (): Snapshot => ({
 	title: 'Untitled solution',

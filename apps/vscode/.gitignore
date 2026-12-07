@@ -4,3 +4,5 @@ python
 *.vsix
 .vscode-test
 worker/tstrace
+worker/kttrace
+.storage
