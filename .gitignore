@@ -7,3 +7,5 @@ __pycache__
 *.tsbuildinfo
 test-results
 playwright-report
+*.vsix
+vestigium-vscode.zip
