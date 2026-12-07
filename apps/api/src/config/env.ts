@@ -14,8 +14,6 @@ export const envSchema = z.object({
   WEB_DIST: z.string().default(join(here, '..', '..', '..', 'web', 'build')),
   /** Example solutions that are seeded into the database on start-up. */
   EXAMPLES_DIR: z.string().default(join(here, '..', '..', '..', '..', 'packages', 'examples')),
-  /** Public address of the site, used to build share links. */
-  PUBLIC_URL: z.string().default('http://localhost:5173'),
 });
 
 export type Env = z.infer<typeof envSchema>;

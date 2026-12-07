@@ -1,0 +1,97 @@
+# Decisions
+
+These are the choices made where the owner's request changed SPEC.md, or where SPEC.md was silent. Each records the simplest option that worked and why it was picked.
+
+## Changes the owner asked for
+
+### A NestJS + Postgres backend (the spec says "no backend, no database")
+The owner asked for NestJS and Postgres. The backend stays small and leaves the spec's main promise intact: **nobody's code runs on the server.**
+- Python still runs only in the visitor's browser, in Pyodide inside a Web Worker. The API never sees a run, only the saved text of a solution.
+- The API does four things:
+  - stores solutions (`/api/solutions`);
+  - stores share links (`/api/shares`);
+  - serves the example catalogue (`/api/examples`);
+  - serves the built web app.
+- The browser keeps working without the API:
+  - drafts and saved solutions live in IndexedDB;
+  - Share falls back to the spec's compressed `#z=` link;
+  - examples fall back to the copies bundled into the web build.
+- There are still **no accounts** ("Not in version 1"). Editing a stored solution needs the random **edit token** returned when it was created:
+  - the browser keeps the token in IndexedDB;
+  - the server stores only its SHA-256 hash and compares hashes in constant time.
+- Share links are immutable snapshots, so a link always opens exactly what was shared:
+  - identical snapshots are deduplicated by content hash, so the same link is returned again;
+  - slugs are 10 characters from an alphabet with no look-alike characters.
+- Rate limit: 120 requests per minute per IP (`@nestjs/throttler`).
+- Body limit: 256 kB. Code is capped at 50,000 characters, with at most 100 plain-English steps.
+
+### Sharing: API link first, hash link second
+SPEC.md packs the solution into the URL after `#`. With a server available:
+- Share creates `/s/<slug>`, which is short and easy to paste on a phone.
+- If the server can't be reached, Share builds the spec's link instead: the solution is deflate-compressed with `CompressionStream` and put in `#z=…`.
+- Both kinds of link open the same solution, including its title, inputs, plain-English steps, line links and "Show as" choices.
+
+### One deployable
+NestJS serves the static SvelteKit build itself, with these rules:
+- every GET outside `/api` that isn't a file gets `200.html`, the SPA fallback;
+- hashed files under `_app/immutable` are cached for a year.
+
+`@nestjs/serve-static` was dropped because it only knows `index.html`, and adapter-static with `ssr = false` writes `200.html` only.
+
+## Python side
+
+- **The tracer is the spec's, unchanged in behaviour.** Two optional parameters were added, without touching the hook, `snap` or `enc` logic:
+  - `env`: the globals dict to run in, so the prelude (LeetCode's `ListNode`, `TreeNode`, `List`, `Optional`, `deque`, `heapq`, …) is visible to the user's code;
+  - `after(g)`: called inside the traced `try`, so the call to `Solution().method(...)` is traced as well.
+
+  With neither parameter, `trace()` behaves exactly as written in the spec. Every listed tracer test passes, in both CPython and Pyodide.
+- **The prelude stays out of the picture.** Prelude names are placed in a private `__builtins__` dict, so they never appear as user variables.
+- **How the code is run:**
+  - a `class Solution` with a public method that no other method calls becomes **solution** mode: the method's parameters become input boxes;
+  - a file containing only classes becomes **design** mode (e.g. LRU Cache), driven by LeetCode's two-line input `["LRUCache","put",…]` / `[[2],[1,1],…]`;
+  - anything else runs as a **script**.
+- **Input parsing:**
+  - `null`, `true` and `false` are swapped for Python names outside string literals, then `ast.literal_eval` parses the text;
+  - parameters annotated `TreeNode` or `ListNode` (including `Optional[...]` and `List[...]` of them) are built LeetCode-style.
+- **The printed answer** is the return value, serialized as LeetCode JSON. If the method returns `None` (in-place problems), the first argument is printed instead.
+- **Static analysis uses `ast` in Python:**
+  - it finds index variables, grids, heaps, DP tables, binary-search mids and conditions, and the cells each line reads and writes;
+  - the TypeScript side evaluates index expressions with a tiny restricted evaluator: names, numbers, `+ - * //`, indexing and attributes. It never calls user code.
+- **Floats** arrive as `repr` strings, as the spec's `enc` writes them, because `inf` and `nan` aren't valid JSON. The UI turns obvious float strings back into numbers. A side effect is that the string `"1.5"` and the float `1.5` look the same.
+- **Run time limit:** the worker is killed **10 seconds after Python reports it has started the run**. Pyodide's first-load time doesn't count. A fresh worker is warmed up straight away, so the next run works.
+
+## Pictures
+
+- **The plugin shape** is `matches(ctx) → score` and `draw(ctx) → Scene`. `ctx` carries:
+  - the whole run, so a layout can be fixed across steps and items don't jump;
+  - the current step;
+  - the subject (one structure);
+  - the what-changed result.
+
+  The highest score wins. Plugins marked "offer only" (intervals, segment tree, Fenwick tree) are listed under "Show as" but never chosen on their own, as the topic table says.
+- **A Scene** is a list of keyed primitives: boxes, arrows, text, pointers and bands. The SVG renderer moves items by key with CSS transitions:
+  - movement takes 350 ms at 1× speed;
+  - it is instant with `prefers-reduced-motion`.
+- **Layouts that stay put over the whole run:**
+  - trees are laid out with d3-hierarchy over the union of every path seen in the run, so a node keeps its slot and an inverted tree visibly swaps sides;
+  - singly linked lists get fixed slots for the whole run;
+  - doubly linked lists (nodes with a `prev` field) are laid out per step, longest chain first, because an LRU cache keeps moving nodes to the front.
+- **Never blank:** any object falls back to a boxes-and-arrows drawing, and loose variables always get a panel.
+- **Recursion call tree:** a list that ever shrinks (a backtracking `path`) is not treated as a result list, so Subsets shows its 8 results and not every `append`.
+- **Colour always comes with a word badge** (changed, read, hit, miss, done, waiting, returned), so no state depends on colour alone.
+
+## Interface
+
+- On top of the spec's left/right arrows and space, **Ctrl/⌘ + Enter runs** the code.
+- **Plain English first** (a setting): the code stays hidden until three steps are written.
+- **Tapping a line number** while a step is in linking mode links that line. Adding a step starts linking mode.
+- **The terminal** shows output up to the current step. At the last step and in the finale it shows the whole output, because the answer is printed after the last traced line.
+- **The finale** is a strip of up to 24 frames, preferring steps whose change score is ≥ 3. Clicking a frame jumps to that step.
+- **Content-Security-Policy:** helmet's CSP header is turned off. A header CSP would block SvelteKit's inline start-up script, and the app has no third-party content to restrict. Pyodide is self-hosted from the `pyodide` npm package, so the site loads nothing from a CDN.
+
+## Tooling
+
+- **Current stable versions:** SvelteKit 3 (with the `#lib` alias instead of `$lib`), Svelte 5 runes, NestJS 12, TypeORM with migrations (`migrationsRun: true`), zod 4 validation via `StandardSchemaValidationPipe`, Pyodide 314, Vitest and Playwright.
+- **No npm workspaces.** npm 10 crashed while installing the workspace, so each app has its own lockfile; the root `package.json` only runs scripts. The Docker build upgrades to npm 11 for the same reason.
+- **NestJS Observe** (telemetry in the scaffold) was removed rather than wired up. The app sends no telemetry.
+- **Not built, per "Not in version 1":** other languages, accounts, AI explanations, third-party Python packages, a LeetCode problem database, and the `vestigium solution.py` CLI.
