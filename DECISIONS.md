@@ -136,5 +136,10 @@ The owner asked for something to install and use every day next to their LeetCod
 
 - **Current stable versions:** SvelteKit 3 (with the `#lib` alias instead of `$lib`), Svelte 5 runes, NestJS 12, TypeORM with migrations (`migrationsRun: true`), zod 4 validation via `StandardSchemaValidationPipe`, Pyodide 314, Vitest and Playwright.
 - **No npm workspaces.** npm 10 crashed while installing the workspace, so each app has its own lockfile; the root `package.json` only runs scripts. The Docker build upgrades to npm 11 for the same reason.
-- **NestJS Observe** (telemetry in the scaffold) was removed rather than wired up. The app sends no telemetry.
+- **NestJS Observe** (telemetry in the scaffold) was removed rather than wired up. The website sends no telemetry.
+- **Usage counts (the owner's request: "how many people used it").** The VS Code extension and the landing page add 1 to anonymous public counters at abacus.jasoncameron.dev, a free counter service that needs no account and stores only numbers:
+  - the extension (`apps/vscode/src/usage.ts`): `installs` the first time the player opens, `active-YYYY-MM` once a month per install, `lang-<language>` the first time an install plays that language. Each count is sent at most once (remembered in the extension's global state), with no code, file names or IDs. It is off when VS Code's telemetry is off or `vestigium.usageCounts` is false, and the extension tests turn it off;
+  - the landing page: `site-visitors` once per browser (localStorage) and `downloads` per click on the download link.
+  - `npm run stats` prints them. GitHub release download counts would be more exact, but this session can't create releases, and the static site has no server logs.
+  - Limits: the counters are public, so anyone could add to them; a counter not touched for about 6 months expires; numbers are installs, not unique people (a reinstall or a second computer counts again).
 - **Not built, per "Not in version 1":** languages other than Python, TypeScript and Kotlin (the last two only in the extension), accounts, AI explanations, third-party Python packages, a LeetCode problem database, and the `vestigium solution.py` CLI.

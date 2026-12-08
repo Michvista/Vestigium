@@ -80,6 +80,7 @@
 		<h2>Questions</h2>
 		<details><summary>Which languages?</summary><p>Python, TypeScript (JavaScript works too) and Kotlin.</p></details>
 		<details><summary>Do I need anything else installed?</summary><p>For Python and TypeScript, no: both run inside the extension. Kotlin needs a Java JDK 17 or newer (for example <a href="https://adoptium.net/">Temurin</a>, or <code>brew install openjdk@21</code>). If <code>java -version</code> works in a terminal you're set; otherwise set <code>JAVA_HOME</code> or the <b>Vestigium: Java Home</b> setting. The first Kotlin run downloads the Kotlin compiler (about 65 MB, once) from Maven Central, so it takes a few seconds. Your code never leaves your computer.</p></details>
+		<details><summary>Does it track me?</summary><p>No. Your code, file names and anything about you stay on your computer. To know roughly how many people use it, the extension adds 1 to a few anonymous public counters: once when you first use it, once a month while you use it, and once per language. This page counts visits and download clicks the same way. It's off whenever VS Code's telemetry is off, or turn it off alone with the <b>Vestigium: Usage Counts</b> setting.</p></details>
 		<details><summary>Which problems work?</summary><p>LeetCode-style solutions (a Python or Kotlin <code>class Solution</code>, or a TypeScript function), design problems like <code>LRUCache</code> (give the two-line LeetCode input), and plain scripts (a Kotlin <code>fun main()</code>). Kotlin gets LeetCode's <code>ListNode</code> and <code>TreeNode</code>, and <code>PriorityQueue</code>, <code>TreeMap</code> and friends without imports. TypeScript gets LeetCode's <code>ListNode</code>, <code>TreeNode</code>, <code>MinPriorityQueue</code>, <code>MaxPriorityQueue</code>, <code>PriorityQueue</code> and <code>Queue</code>. Python gets the standard library, as on LeetCode.</p></details>
 		<details><summary>Why did my run stop?</summary><p>Runs stop after 2,000 steps, and code that runs longer than 10 seconds is stopped (Kotlin: 8 seconds, as it runs under the Java debugger), so an infinite loop can't freeze VS Code. Try a smaller input.</p></details>
 		<details><summary>How do I update?</summary><p>Download the new file from this page and install it the same way. It replaces the old version.</p></details>
@@ -87,5 +88,19 @@
 </main>
 
 <footer>Vestigium · made for practising data structures and algorithms</footer>
+<script>
+// Anonymous counts for the owner: one per browser that visits, one per download click.
+// Only a number goes up; nothing about you is sent or stored.
+(function () {
+	var base = 'https://abacus.jasoncameron.dev/hit/vestigium/';
+	var hit = function (k) { try { fetch(base + k, { keepalive: true, mode: 'no-cors' }); } catch (e) {} };
+	try {
+		if (!localStorage.getItem('vestigium-visited')) { localStorage.setItem('vestigium-visited', '1'); hit('site-visitors'); }
+	} catch (e) {}
+	document.querySelectorAll('a[href="vestigium.vsix"]').forEach(function (a) {
+		a.addEventListener('click', function () { hit('downloads'); });
+	});
+})();
+</script>
 </body>
 </html>

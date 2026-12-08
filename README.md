@@ -77,6 +77,10 @@ Or, in VS Code: Extensions view → **⋯** → **Install from VSIX…** and pic
 | `packages/kttrace/` | Kotlin tracer: Kotlin compiler + the Java debugger (JDI), and a Kotlin analyzer in JavaScript |
 | `packages/examples/` | 23 example solutions covering every topic-table row; `examples.json` says which picture each one must pick |
 
+## Usage counts
+
+`npm run stats` prints how many people used the VS Code extension (installs, monthly use, per language), landing page visitors and download clicks. They are anonymous counters; see DECISIONS.md.
+
 ## Run it
 
 **With Docker**, which needs nothing else installed:

@@ -2,7 +2,7 @@
 	"name": "vestigium",
 	"displayName": "Vestigium: watch your DSA solution run",
 	"description": "Watch your LeetCode solution run line by line, in Python, TypeScript or Kotlin: arrays with pointers, hash maps, linked lists, trees, heaps, graphs, grids, DP tables and call trees, with a sentence saying what changed at every step.",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"publisher": "vestigium",
 	"license": "UNLICENSED",
 	"private": true,
@@ -81,6 +81,15 @@
 					"type": "string",
 					"default": "",
 					"markdownDescription": "A JDK (17 or newer) for running Kotlin, e.g. `/usr/lib/jvm/temurin-21`. Empty: use `JAVA_HOME`, then `java` on your PATH."
+				},
+				"vestigium.usageCounts": {
+					"type": "boolean",
+					"default": true,
+					"markdownDescription": "Add this install to Vestigium's anonymous usage counts: one count when you first use it, one per month you use it, and one per language the first time you play it. No code, file names or IDs are sent. Also off whenever VS Code's telemetry (`telemetry.telemetryLevel`) is off.",
+					"tags": [
+						"usesOnlineServices",
+						"telemetry"
+					]
 				}
 			}
 		}
