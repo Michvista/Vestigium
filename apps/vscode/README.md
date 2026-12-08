@@ -7,7 +7,9 @@
 - One sentence says what changed at each step, e.g. *left moved from 0 to 3*.
 - The run ends with a replay strip and the answer printed in the terminal.
 
-Python (Pyodide) and TypeScript both run inside the extension. You don't need Python or Node installed, and nothing is sent anywhere.
+Python (Pyodide) and TypeScript both run inside the extension. You don't need Python or Node installed, and your code never leaves your computer.
+
+**Usage counts:** to know roughly how many people use it, the extension adds 1 to a few anonymous public counters: once when you first open the player, once a month while you use it, and once per language the first time you play it. No code, file names or IDs are sent. It is off whenever VS Code's telemetry is off, and the **Vestigium: Usage Counts** setting (`vestigium.usageCounts`) turns it off on its own.
 
 **Kotlin** needs a Java JDK 17 or newer on your computer (for example Temurin from adoptium.net, or `brew install openjdk@21`). The extension finds it through the **Vestigium: Java Home** setting, `JAVA_HOME`, or `java` on your PATH. The first Kotlin run downloads the Kotlin 2.5 compiler from Maven Central (about 65 MB, checked against its checksums, only once) and starts it, which takes a few seconds; after that a run takes about a second.
 

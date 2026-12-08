@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1
+- Anonymous usage counts (installs, monthly use, languages), off with VS Code's telemetry or `vestigium.usageCounts`.
+
 ## 0.3.0
 - Kotlin files play too. Needs a JDK 17+; the Kotlin compiler is downloaded once on first use.
 - New setting `vestigium.javaHome` to choose the JDK.

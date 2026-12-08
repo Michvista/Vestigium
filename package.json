@@ -7,6 +7,7 @@
     "dev:web": "npm --prefix apps/web run dev",
     "build": "npm --prefix apps/api run build && npm --prefix apps/web run build",
     "test": "npm --prefix apps/web test && npm --prefix apps/api test && npm --prefix apps/api run test:e2e",
-    "package:vscode": "npm --prefix apps/vscode run package"
+    "package:vscode": "npm --prefix apps/vscode run package",
+    "stats": "node scripts/usage-stats.mjs"
   }
 }

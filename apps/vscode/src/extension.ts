@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { basename } from 'node:path';
 import { PyBridge } from './bridge';
+import { countLanguage, countUse } from './usage';
 
 interface Snapshot {
 	title: string;
@@ -45,6 +46,7 @@ export function activate(ctx: vscode.ExtensionContext): TestApi {
 			void vscode.window.showInformationMessage('Vestigium: open a Python, TypeScript or Kotlin file first, then run "Vestigium: Visualize".');
 			return;
 		}
+		countUse(ctx);
 		if (player) player.show(target);
 		else {
 			player = new Player(ctx, target);
@@ -167,6 +169,7 @@ class Player {
 			plainFirst: x?.plainFirst ?? false,
 			lang: langOf(this.doc)
 		};
+		if (run && snapshot.lang) countLanguage(this.ctx, snapshot.lang);
 		await this.panel.webview.postMessage({ type: 'load', snapshot, run });
 	}
 
