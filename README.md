@@ -79,7 +79,7 @@ Or, in VS Code: Extensions view → **⋯** → **Install from VSIX…** and pic
 
 ## Usage counts
 
-`npm run stats` prints how many people used the VS Code extension (installs, monthly use, per language), landing page visitors and download clicks. They are anonymous counters; see DECISIONS.md.
+`npm run stats`, or the live page `/stats.html` on the landing site, shows how many people used the VS Code extension (installs, monthly use, per language), landing page visitors and download clicks. They are anonymous counters; see DECISIONS.md.
 
 ## Run it
 

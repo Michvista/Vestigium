@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Vestigium · usage</title>
+<link rel="icon" href="icon.png" />
+<link rel="stylesheet" href="style.css" />
+<style>
+	.stats { max-width: 880px; margin: 0 auto; padding: 32px 20px 64px; }
+	.stats h1 { font-size: 1.8rem; margin: 0 0 4px; }
+	.stats .sub { color: var(--muted); margin: 0 0 28px; }
+	.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+	.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+	.card .label { color: var(--muted); font-size: 0.9rem; }
+	.card .num { font-size: 2.4rem; font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; margin-top: 6px; }
+	.card.small .num { font-size: 1.6rem; color: var(--blue); }
+	h2 { font-size: 1.15rem; margin: 34px 0 12px; }
+	.months { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+	.bar { display: grid; grid-template-columns: 84px 1fr 48px; align-items: center; gap: 12px; margin: 7px 0; font-variant-numeric: tabular-nums; }
+	.bar .track { background: var(--panel-2); border-radius: 6px; height: 14px; overflow: hidden; }
+	.bar .fill { background: var(--amber); height: 100%; border-radius: 6px; width: 0; transition: width 0.4s; }
+	.bar .v { text-align: right; }
+	.note { color: var(--muted); font-size: 0.88rem; margin-top: 24px; line-height: 1.5; }
+	#updated { color: var(--muted); font-size: 0.88rem; }
+</style>
+</head>
+<body>
+<header class="top">
+	<a class="brand" href="./"><img src="icon.png" alt="" width="28" height="28" /> Vestigium</a>
+	<nav><a href="./">Home</a></nav>
+</header>
+
+<main class="stats">
+	<h1>Usage</h1>
+	<p class="sub">Live anonymous counts. This page refreshes every 30 seconds. <span id="updated"></span></p>
+
+	<div class="cards">
+		<div class="card"><div class="label">People who used the extension</div><div class="num" data-key="installs">–</div></div>
+		<div class="card"><div class="label">Using it this month</div><div class="num" id="this-month">–</div></div>
+		<div class="card"><div class="label">Download clicks</div><div class="num" data-key="downloads">–</div></div>
+		<div class="card"><div class="label">Landing page visitors</div><div class="num" data-key="site-visitors">–</div></div>
+	</div>
+
+	<h2>Languages played</h2>
+	<div class="cards">
+		<div class="card small"><div class="label">Python</div><div class="num" data-key="lang-python">–</div></div>
+		<div class="card small"><div class="label">TypeScript</div><div class="num" data-key="lang-typescript">–</div></div>
+		<div class="card small"><div class="label">Kotlin</div><div class="num" data-key="lang-kotlin">–</div></div>
+	</div>
+
+	<h2>People using it each month</h2>
+	<div class="months" id="months"></div>
+
+	<p class="note">Counts are installs, not unique people: a reinstall or a second computer counts again. The extension counts from version 0.3.1, and not when VS Code's telemetry is off. Visitors are counted once per browser.</p>
+</main>
+
+<script>
+(function () {
+	var BASE = 'https://abacus.jasoncameron.dev/get/vestigium/';
+	function get(key) {
+		return fetch(BASE + key, { cache: 'no-store' })
+			.then(function (r) { return r.json(); })
+			.then(function (j) { return typeof j.value === 'number' && j.value > 0 ? j.value : 0; })
+			.catch(function () { return null; });
+	}
+	function months() {
+		var out = [], d = new Date();
+		for (var i = 11; i >= 0; i--) out.push(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)).toISOString().slice(0, 7));
+		return out;
+	}
+	function show(el, v) { el.textContent = v === null ? '?' : v.toLocaleString(); }
+	function refresh() {
+		document.querySelectorAll('[data-key]').forEach(function (el) {
+			get(el.dataset.key).then(function (v) { show(el, v); });
+		});
+		var ms = months();
+		Promise.all(ms.map(function (m) { return get('active-' + m); })).then(function (vals) {
+			show(document.getElementById('this-month'), vals[vals.length - 1]);
+			var max = Math.max.apply(null, vals.map(function (v) { return v || 0; }).concat([1]));
+			var box = document.getElementById('months');
+			box.innerHTML = '';
+			ms.forEach(function (m, i) {
+				var v = vals[i] || 0;
+				var name = new Date(m + '-01T00:00:00Z').toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+				var row = document.createElement('div');
+				row.className = 'bar';
+				row.innerHTML = '<span></span><div class="track"><div class="fill"></div></div><span class="v"></span>';
+				row.children[0].textContent = name;
+				row.children[2].textContent = vals[i] === null ? '?' : v;
+				box.appendChild(row);
+				requestAnimationFrame(function () { row.querySelector('.fill').style.width = (100 * v / max) + '%'; });
+			});
+			document.getElementById('updated').textContent = 'Updated ' + new Date().toLocaleTimeString() + '.';
+		});
+	}
+	refresh();
+	setInterval(refresh, 30000);
+})();
+</script>
+</body>
+</html>
